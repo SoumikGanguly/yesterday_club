@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="580" viewBox="0 0 1200 580">
+<defs><pattern width="55" height="55" patternUnits="userSpaceOnUse" id="grid"><path d="M0 55V0H55" stroke="#829982" stroke-width="1" fill="none"/></pattern></defs>
+<path fill="#ece3cb" d="M0 0H1200V580H0Z"/><path fill="url(#grid)" d="M0 0H1200V580H0Z"/>
+<g stroke="#265c4d" stroke-width="6" fill="none"><path d="M120 220l67-92 30 42 23-34 55 84Z M800 164l75-90 54 90Z M926 168l45-68 44 68Z"/><path d="M550 440l50-68 48 68Z M603 440l90-97 79 97Z"/></g>
+<path d="M1010 210q-88 150-110 149l-40 119 58-72 52-99Z" fill="#267b7b"/>
+<path d="M343 355C210 190 520 310 561 158S642 311 768 357" fill="none" stroke="#c94329" stroke-width="9" stroke-dasharray="15 8"/>
+<g fill="#c94329"><circle cx="343" cy="355" r="15"/><circle cx="561" cy="158" r="15"/><circle cx="768" cy="357" r="15"/></g>
+<g font-family="Arial" font-weight="700" font-size="34" fill="#103e2b"><text x="292" y="415">LEH</text><text x="485" y="112">NUBRA</text><text x="745" y="304">PANGONG</text></g></svg>
