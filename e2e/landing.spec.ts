@@ -35,7 +35,7 @@ for (const width of [390, 820, 1440]) {
     );
     await page.locator("textarea").fill("A coastal holiday");
     await expect(page.getByText("Save enquiry")).toBeVisible();
-    
+
     await page.getByText("Back to photobooks").click();
     await page.getByText("Upload your design").first().click();
     await dialog.getByText("Choose a PDF").click();
@@ -64,7 +64,7 @@ test("navigation, FAQ and collection preview", async ({ page }) => {
   await page.goto(url);
   await page.getByRole("link", { name: "How it works" }).click();
   await expect(page.locator("#how")).toBeInViewport();
-  await page.getByRole("link", { name: "The club" }).click();
+  await page.getByRole("link", { name: "Inside the Club" }).click();
   await expect(page.locator("#club")).toBeInViewport();
   await page.locator("summary").first().click();
   await expect(page.locator("details").first()).toHaveAttribute("open", "");
@@ -83,4 +83,12 @@ test("navigation, FAQ and collection preview", async ({ page }) => {
   );
 });
 
-
+test("formats reset to base before design", async ({ page }) => {
+  await page.goto("/photobooks/templates/traveller");
+  await page.getByRole("button", { name: "Softcover" }).click();
+  await page.getByLabel("Size & orientation").selectOption("Softcover-0");
+  await expect(page.locator(".price")).toHaveText("₹699");
+  await expect(page.locator(".count b")).toHaveText("24");
+  await page.getByRole("button", { name: "More pages" }).click();
+  await expect(page.locator(".price")).toHaveText("₹798");
+});

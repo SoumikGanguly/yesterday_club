@@ -1,1 +1,8 @@
-export { Passport as default } from "@/components/screens";
+import { redirect } from "next/navigation";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string>>;
+}) {
+  redirect("/club/passport?" + new URLSearchParams(await searchParams));
+}

@@ -3,7 +3,14 @@ import { useEffectEvent, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { useRouter } from "next/navigation";
 import { services as s } from "@/lib/services";
-import { createBook, templates, type Book, type Issue } from "@/lib/document";
+import {
+  createBook,
+  createZine,
+  templates,
+  type Book,
+  type Issue,
+} from "@/lib/document";
+import { embeddedLocations } from "@/lib/preflight";
 import { spec } from "@/lib/catalogue";
 import { campaignPath } from "@/lib/campaign";
 import {
@@ -31,7 +38,8 @@ export function Drop({ receive }: { receive?: (file: File) => Promise<void> }) {
       const f = list[0];
       if (receive) await receive(f);
       else {
-        await s.repo.put("pending", "upload", f);await s.repo.remove("manual","upload");
+        await s.repo.put("pending", s.auth.current()?.id ?? "upload", f);
+        await s.repo.remove("manual", s.auth.current()?.id ?? "upload");
         router.push(campaignPath("/photobooks/upload"));
       }
       set("");
@@ -61,18 +69,20 @@ export function Drop({ receive }: { receive?: (file: File) => Promise<void> }) {
         />
       </label>
       {error}
-      <button
-        type="button"
-        onClick={async () => {
-          const { download, guide } = await import("@/lib/preflight");
-          download(
-            await guide(createBook(templates[0], "Guide")),
-            "hardcover-8in.pdf",
-          );
-        }}
-      >
-        Download design guide · 8″ hardcover
-      </button>
+      {!receive && (
+        <button
+          type="button"
+          onClick={async () => {
+            const { download, guide } = await import("@/lib/preflight");
+            download(
+              await guide(createBook(templates[0], "Guide")),
+              "hardcover-8in.pdf",
+            );
+          }}
+        >
+          Download design guide · 8″ hardcover
+        </button>
+      )}
       <small>
         Import from Canva · Coming later
         <br />
@@ -142,7 +152,9 @@ function PdfImage({
 function PdfViewer({ file, after }: { file: Blob; after?: Blob }) {
   const [pdf, set] = useState<PDFDocumentProxy>(),
     [corrected, fix] = useState<PDFDocumentProxy>(),
-    [n, go] = useState(1),
+    [n, go] = useState(() =>
+      Math.max(1, Number(location.hash.split("-")[1]) || 1),
+    ),
     [error, fail] = useState("");
   useEffect(() => {
     let live = true,
@@ -151,6 +163,7 @@ function PdfViewer({ file, after }: { file: Blob; after?: Blob }) {
     openPDF(file)
       .then((doc) => {
         if (!live) return doc.loadingTask.destroy();
+        go((n) => Math.min(n, doc.numPages));
         base = doc;
         set(doc);
       })
@@ -272,8 +285,28 @@ async function browserCheck(
       page.cleanup();
     }
     const v = (await doc.getPage(1)).getViewport({ scale: 1 });
+    const front = document.createElement("canvas");
+    const width =
+      book.binding === "Softcover"
+        ? canvas.width
+        : Math.round((canvas.width * book.widthMm) / sheets(book)[0].width);
+    front.width = width;
+    front.height = canvas.height;
+    front
+      .getContext("2d")!
+      .drawImage(
+        canvas,
+        canvas.width - width,
+        0,
+        width,
+        canvas.height,
+        0,
+        0,
+        width,
+        canvas.height,
+      );
     const thumb = await new Promise<Blob>((r, j) =>
-      canvas.toBlob((b) => (b ? r(b) : j(Error("Cannot preview")))),
+      front.toBlob((b) => (b ? r(b) : j(Error("Cannot preview")))),
     );
     return {
       report,
@@ -290,9 +323,22 @@ async function browserCheck(
     await doc.loadingTask.destroy();
   }
 }
-export function Inspect({ initial }: { initial?: Book }) {
+export function Inspect({
+  initial,
+  zine = false,
+}: {
+  initial?: Book;
+  zine?: boolean;
+}) {
+  const uploadKey =
+    (zine || initial?.publicationType === "zine" ? "zine-" : "") +
+    (s.auth.current()?.id ?? "upload");
   const [b, set] = useState(
-      () => initial ?? createBook(templates[0], "My PDF"),
+      () =>
+        initial ??
+        (zine
+          ? createZine(templates[2], "My zine")
+          : createBook(templates[0], "My PDF")),
     ),
     router = useRouter();
   const [file, load] = useState<Blob>(),
@@ -304,14 +350,18 @@ export function Inspect({ initial }: { initial?: Book }) {
     [rotate, turn] = useState(false),
     [accepted, approve] = useState(false),
     thumb = useRef<Blob>(undefined);
-  const serial=useRef(0);async function check(f: Blob, next: Book = b, resized = false) {const ticket=++serial.current;
+  const serial = useRef(0);
+  async function check(f: Blob, next: Book = b, resized = false) {
+    const ticket = ++serial.current;
     wait(true);
     show([]);
     approve(false);
     note("Reading PDF…");
     try {
-      const data = await browserCheck(f,next,v=>{if(serial.current===ticket)note(v)});
- if(serial.current!==ticket)return;
+      const data = await browserCheck(f, next, (v) => {
+        if (serial.current === ticket) note(v);
+      });
+      if (serial.current !== ticket) return;
       thumb.current = data.thumb;
       if (resized)
         data.report.push({
@@ -327,36 +377,45 @@ export function Inspect({ initial }: { initial?: Book }) {
         fix(undefined);
       }
     } catch (e) {
-      if(serial.current!==ticket)return;note("Cannot use this file. Choose a valid, unlocked PDF. " + String(e));
+      if (serial.current !== ticket) return;
+      note("Cannot use this file. Choose a valid, unlocked PDF. " + String(e));
       load(undefined);
       fix(undefined);
     } finally {
-      if(ticket===serial.current)wait(false);
+      if (ticket === serial.current) wait(false);
     }
   }
   async function receive(f: File) {
-    await s.repo.put("pending", "upload", f);
+    await s.repo.put("pending", uploadKey, f);
     const next = {
       ...b,
       title: f.name.replace(/\.pdf$/i, "").slice(0, 70) || "Artwork",
     };
-    set(next);if(!initial)await s.repo.put("manual","upload",next);
+    set(next);
+    if (!initial) await s.repo.put("manual", uploadKey, next);
     await check(f, next);
   }
   const restore = useEffectEvent(async (alive: () => boolean) => {
     const saved = initial?.manual;
     const f = saved
       ? await s.assets.read(saved.original, "original")
-      : await s.repo.read("pending", "upload");
+      : await s.repo.read("pending", uploadKey);
     if (!alive() || !f) return;
-    if(f instanceof File&&!saved){const pending=await s.repo.read('manual','upload');if(pending){set(pending);await check(f,pending)}else await receive(f)}
-    else await check(f);
+    if (f instanceof File && !saved) {
+      const pending = await s.repo.read("manual", uploadKey);
+      if (pending) {
+        set(pending);
+        await check(f, pending);
+      } else await receive(f);
+    } else await check(f);
     if (saved?.corrected)
       await check(await s.assets.read(saved.corrected, "original"), b, true);
   });
   useEffect(() => {
     let live = true;
-    queueMicrotask(()=>{if(live)void restore(() => live).catch((e) => note(String(e)))})
+    queueMicrotask(() => {
+      if (live) void restore(() => live).catch((e) => note(String(e)));
+    });
     return () => {
       live = false;
     };
@@ -373,6 +432,9 @@ export function Inspect({ initial }: { initial?: Book }) {
         ...b,
         manual: {
           original,
+          places: await embeddedLocations(
+            new Uint8Array(await file.arrayBuffer()),
+          ),
           corrected,
           report,
           confirmed: accepted,
@@ -381,7 +443,8 @@ export function Inspect({ initial }: { initial?: Book }) {
         cover: corrected ?? original,
       };
       await s.projects.save(next);
-      await s.repo.remove("pending", "upload");await s.repo.remove("manual","upload");
+      await s.repo.remove("pending", uploadKey);
+      await s.repo.remove("manual", uploadKey);
       router.push(campaignPath("/studio/" + b.id + "/review"));
     } catch (e) {
       note(String(e));
@@ -393,7 +456,11 @@ export function Inspect({ initial }: { initial?: Book }) {
   return (
     <section className="config">
       <div>
-        <h1>Bring your design</h1>
+        <h1>
+          {b.publicationType === "zine"
+            ? "Print your zine"
+            : "Bring your design"}
+        </h1>
         <p>
           {sequence(b)} Expected {sheets(b).length} PDF pages. Include{" "}
           {spec.bleed} mm bleed around each sheet.
@@ -406,13 +473,23 @@ export function Inspect({ initial }: { initial?: Book }) {
           Download selected format guide
         </button>
         <p role="status">{message}</p>
-        {file && <PdfViewer file={file} after={after} key={file.size+"-"+(after?.size??0)} />}
+        {file && (
+          <PdfViewer
+            file={file}
+            after={after}
+            key={file.size + "-" + (after?.size ?? 0)}
+          />
+        )}
       </div>
       <div className="stack">
         <Settings
           b={b}
           set={(next) => {
-            set(next);if(!initial)void s.repo.put("manual","upload",next).catch(e=>note(String(e)));
+            set(next);
+            if (!initial)
+              void s.repo
+                .put("manual", uploadKey, next)
+                .catch((e) => note(String(e)));
             if (file) void check(file, next);
           }}
         />

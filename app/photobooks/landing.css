@@ -10,7 +10,6 @@ main:has(> .ad) {
   line-height: 1.48;
   overflow: clip;
 }
-.ad .bar,
 .ad .actions,
 .ad .tag,
 .ad .textlink,
@@ -21,19 +20,6 @@ main:has(> .ad) {
 .ad p {
   margin: 14px 0 24px;
   text-wrap: pretty;
-}
-.ad .bar {
-  padding: 0 var(--edge);
-  height: 86px;
-  gap: 2.5vw;
-  position: relative;
-  font-size: 16px;
-  font-weight: 650;
-}
-.ad nav {
-  margin: auto;
-  order: 0;
-  width: auto;
 }
 .ad .btn {
   font-size: 16px;
@@ -46,10 +32,6 @@ main:has(> .ad) {
 .ad .btn:hover {
   background: #192e23;
 }
-.ad .bar .btn {
-  padding: 12px 22px;
-}
-.ad .hamburger,
 .ad .sticky-make {
   display: none;
 }
@@ -388,21 +370,6 @@ body:has(.ad dialog[open]) {
     align-items: start;
     gap: 10px;
   }
-  .ad .bar,
-  .ad .bar .btn,
-  .ad nav {
-    font-size: 14px;
-    gap: 16px;
-  }
-  .ad .bar .btn {
-    padding: 12px;
-  }
-  .ad .brand {
-    font-size: 19px;
-  }
-  .ad .brand svg {
-    width: 44px;
-  }
   .ad .hero img {
     object-position: 42% center;
   }
@@ -417,40 +384,6 @@ body:has(.ad dialog[open]) {
   .ad {
     --edge: 6vw;
     padding-bottom: calc(68px + env(safe-area-inset-bottom));
-  }
-  .ad .bar {
-    height: 72px;
-    gap: 18px;
-    font-size: 14px;
-  }
-  .ad .bar .btn,
-  .ad nav {
-    display: none;
-  }
-  .ad .bar .signin {
-    margin-left: auto;
-  }
-  .ad .brand {
-    font-size: 19px;
-  }
-  .ad .brand svg {
-    width: 45px;
-  }
-  .ad .hamburger {
-    display: block;
-    padding: 8px 0 8px 5px;
-  }
-  .ad nav.expanded {
-    display: grid;
-    gap: 4px;
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    background: var(--color-paper);
-    z-index: 4;
-    padding: 18px var(--edge);
-    border-block: 1px solid;
   }
   .ad .lead,
   .ad .feature,
@@ -697,4 +630,19 @@ body:has(.ad dialog[open]) {
   .ad .intro {
     padding-bottom: 42px;
   }
+}
+
+.ad-index {
+  display: flex;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 16px 5%;
+  font-size: clamp(13px, 1.2vw, 16px);
+  font-weight: 650;
+  border-bottom: 1px solid #103e2b55;
+}
+.ad-index :is(a, button):hover {
+  text-decoration: underline;
 }

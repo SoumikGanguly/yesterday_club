@@ -8,7 +8,7 @@ const positive = z.number().positive(),
 export const asset = z.discriminatedUnion("source", [
   z.object({
     source: z.literal("sample"),
-    name: z.enum(["peak", "sea", "city", "road", "us", "year","route"]),
+    name: z.enum(["peak", "sea", "city", "road", "us", "year", "route"]),
   }),
   z.object({ source: z.literal("local"), id: z.uuid() }),
 ]);
@@ -64,6 +64,7 @@ const schema = z
     id: str.regex(/^[a-z0-9-]+$/),
     scope: z.enum(["demo", "personal"]),
     owner: str.optional(),
+    publicationType: z.literal("zine").optional(),
     title: str.trim().min(1).max(80),
     year: z.number().int(),
     template: str,
@@ -83,6 +84,9 @@ const schema = z
     spine: page,
     pages: z.array(page).min(1),
     library: z.array(photo),
+    locationDecision: z
+      .enum(["Destinations", "Skip", "Not about a specific place"])
+      .optional(),
     locations: z.array(str),
     dates: str,
     revision: str.optional(),
@@ -94,6 +98,7 @@ const schema = z
         report: z.array(issue),
         confirmed: z.boolean(),
         thumb: asset.optional(),
+        places: z.array(str).optional(),
       })
       .optional(),
   })
@@ -342,23 +347,49 @@ export function createBook(
   ];
   for (const [i, p] of b.pages.entries()) {
     applyLayout(b, p, t.layouts[i % t.layouts.length]);
-    if(t.slug==="yearbook"&&i%2===1){
-const month=Math.min(11,Math.floor(i*12/n))
-const caption=p.items.find(e=>e.kind==="text")
-if(caption){caption.text=new Intl.DateTimeFormat('en',{month:'long'}).format(new Date(2020,month,1));caption.bold=true;caption.size=6;caption.placeholder=false}
-}
-if(t.slug==="traveller"&&i===1){p.layout="Route journal";p.items[1].text="Add your route and notes"}
-if (demo)
-      for (const [k,e] of p.items.entries()) {
+    if (t.slug === "yearbook" && i % 2 === 1) {
+      const month = Math.min(11, Math.floor((i * 12) / n));
+      const caption = p.items.find((e) => e.kind === "text");
+      if (caption) {
+        caption.text = new Intl.DateTimeFormat("en", { month: "long" }).format(
+          new Date(2020, month, 1),
+        );
+        caption.bold = true;
+        caption.size = 6;
+        caption.placeholder = false;
+      }
+    }
+    if (t.slug === "traveller" && i === 1) {
+      p.layout = "Route journal";
+      p.items[1].text = "Add your route and notes";
+    }
+    if (demo)
+      for (const [k, e] of p.items.entries()) {
         if (e.kind === "image")
-          e.asset=t.slug==='traveller'&&i===1?{source:'sample',name:'route'}:!k&&!i?cover:{source:'sample',name:(['road','city','sea','peak','year','us'] as const)[(i+k)%6]};
+          e.asset =
+            t.slug === "traveller" && i === 1
+              ? { source: "sample", name: "route" }
+              : !k && !i
+                ? cover
+                : {
+                    source: "sample",
+                    name: (
+                      ["road", "city", "sea", "peak", "year", "us"] as const
+                    )[(i + k) % 6],
+                  };
         else {
-          if(t.slug!=='yearbook')e.text = t.caption;
+          if (t.slug !== "yearbook") e.text = t.caption;
           e.placeholder = false;
         }
       }
   }
   return b;
+}
+export const zineFormats = products
+  .filter((f) => f.binding === "Softcover")
+  .sort((a, b) => a.pricePaise - b.pricePaise);
+export function createZine(t: Template, title = "Issue 01"): Book {
+  return { ...createBook(t, title, zineFormats[0]), publicationType: "zine" };
 }
 export function format(b: Book): Format {
   const f = products.find(
@@ -437,7 +468,9 @@ export const book = z.preprocess((raw) => {
     heightMm: v.heightMm,
     cover: v.cover,
   });
-  b.front.items[0].asset = v.cover;b.front.items[0].w*=v.widthMm/f.widthMm;b.front.items[0].h*=v.heightMm/f.heightMm;
+  b.front.items[0].asset = v.cover;
+  b.front.items[0].w *= v.widthMm / f.widthMm;
+  b.front.items[0].h *= v.heightMm / f.heightMm;
   b.pages = v.pages.map((p) => ({
     ...blank(),
     items: p.photos.map((a) =>

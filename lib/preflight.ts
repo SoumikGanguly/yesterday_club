@@ -1,4 +1,11 @@
-import { PDFDocument, PDFName, PDFDict, degrees, rgb } from "pdf-lib";
+import {
+  PDFRawStream,
+  PDFDocument,
+  PDFName,
+  PDFDict,
+  degrees,
+  rgb,
+} from "pdf-lib";
 import { spec, rules } from "./catalogue";
 import { spineWidth, type Book, type Issue } from "./document";
 export const pt = 72 / 25.4;
@@ -287,4 +294,30 @@ export function download(data: Uint8Array | Blob, name: string) {
 export interface DesignImport {
   provider: "Canva" | "Adobe InDesign";
   importPdf(): Promise<File>;
+}
+
+// Only consider directly referenced JPEG resources, never infer places from text.
+export async function embeddedLocations(bytes: Uint8Array) {
+  const pdf = await loadPdf(bytes),
+    seen = new Set<PDFRawStream>(),
+    places: string[] = [];
+  for (const p of pdf.getPages()) {
+    const refs = p.node
+      .Resources()
+      ?.lookupMaybe(PDFName.of("XObject"), PDFDict);
+    for (const [, ref] of refs?.entries() ?? []) {
+      const image = pdf.context.lookup(ref);
+      if (
+        !(image instanceof PDFRawStream) ||
+        seen.has(image) ||
+        image.dict.get(PDFName.of("Filter"))?.toString() !== "/DCTDecode"
+      )
+        continue;
+      seen.add(image);
+      const { metadata } = await import("./photos");
+      const tag = await metadata(image.getContents()).catch(() => undefined);
+      if (tag?.place) places.push(tag.place);
+    }
+  }
+  return places;
 }

@@ -1,75 +1,17 @@
 "use client";
 import Link from "./journey-link";
 import { usePathname } from "next/navigation";
-import { ShoppingBag, UserRound, ChevronDown, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
+import { Navigation } from "./navigation";
 import { useEffect, useState } from "react";
 import { services } from "@/lib/services";
 import type { Book } from "@/lib/document";
 
 export function Header() {
   const path = usePathname();
-  const [open, toggle] = useState(false);
-  if (
-    path === "/photobooks" ||
-    path.startsWith("/contribute/") ||
-    /^\/studio\/[^/]+$/.test(path)
-  )
+  if (path.startsWith("/contribute/") || /^\/studio\/[^/]+$/.test(path))
     return null;
-  return (
-    <header>
-      <div className="wrap flex items-center justify-between">
-        <Wordmark />
-        <nav>
-          {[
-            ["Photobooks", "/photobooks"],
-            ["Bookshelf", "/account/bookshelf"],
-            ["Projects", "/account/projects"],
-            ["Passport", "/account/passport"],
-          ].map(([title, url]) => (
-            <Link
-              aria-current={path.startsWith(url) ? "page" : undefined}
-              key={url}
-              href={url}
-            >
-              {title}
-            </Link>
-          ))}
-        </nav>
-        <div className="flex items-center gap-6 relative">
-          <Link aria-label="Bag" href="/cart">
-            <ShoppingBag size={23} />
-          </Link>
-          <button
-            className="flex items-center gap-2"
-            aria-label="Guest menu"
-            aria-expanded={open}
-            onClick={() => toggle(!open)}
-          >
-            <span className="avatar">
-              <UserRound size={20} />
-            </span>
-            <ChevronDown size={16} />
-          </button>
-          {open && (
-            <div className="menu">
-              <small>
-                {services.auth.current()?.name ?? "Guest"} · Local only
-              </small>
-              <Link onClick={() => toggle(false)} href="/account/access">
-                Account access
-              </Link>
-              <Link onClick={() => toggle(false)} href="/admin">
-                Mock admin
-              </Link>
-              <Link onClick={() => toggle(false)} href="/photobooks/upload">
-                Bring a PDF
-              </Link>
-            </div>
-          )}
-        </div>
-      </div>
-    </header>
-  );
+  return <Navigation key={path} mark={<Wordmark />} />;
 }
 export function Stamp() {
   return (
@@ -135,8 +77,17 @@ export function usePhoto(b: Book) {
 import { PageArt } from "./render";
 export function Cover({ b }: { b: Book }) {
   const src = usePhoto(b);
-  return <div className={'actual '+b.template} style={{aspectRatio:b.widthMm+'/'+b.heightMm,backgroundImage:b.manual&&src?'url('+src+')':undefined}}>
- {!b.manual&&<PageArt b={b} p={b.front} small/>}</div>
+  return (
+    <div
+      className={"actual " + b.template}
+      style={{
+        aspectRatio: b.widthMm + "/" + b.heightMm,
+        backgroundImage: b.manual && src ? "url(" + src + ")" : undefined,
+      }}
+    >
+      {!b.manual && <PageArt b={b} p={b.front} small />}
+    </div>
+  );
 }
 export function useData<T>(load: () => Promise<T>) {
   const [data, set] = useState<T>(),
@@ -160,7 +111,7 @@ export function useData<T>(load: () => Promise<T>) {
 
 export function Wordmark() {
   return (
-    <Link className="brand" href="/account/bookshelf">
+    <Link className="brand" href="/">
       <svg viewBox="0 0 80 62" width="64" aria-hidden>
         <g fill="none" stroke="currentColor" strokeWidth="4">
           {Array.from({ length: 13 }, (_, i) => (

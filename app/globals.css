@@ -464,3 +464,7 @@ input::file-selector-button {
     bottom: -13px;
   }
 }
+::selection {
+  background: #e9b83d;
+  color: #103e2b;
+}

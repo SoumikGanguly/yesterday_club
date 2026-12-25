@@ -20,7 +20,7 @@ export function match(
   return states.features.find((f) => booleanPointInPolygon([lon, lat], f))
     ?.properties?.shapeName;
 }
-export async function metadata(file: Blob) {
+export async function metadata(file: Blob | Uint8Array) {
   const exif = await import("exifr");
   const raw = await exif.default
     .parse(file, {

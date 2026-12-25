@@ -1,3 +1,5 @@
+import { session, repo } from "./local";
+import type { Line } from "./world";
 import { openDB, type DBSchema } from "idb";
 import {
   book,
@@ -11,7 +13,7 @@ import {
 import type { Order, Services } from "./contracts";
 interface LocalDB extends DBSchema {
   books: { key: string; value: Book };
-  cart: { key: string; value: Book };
+  cart: { key: string; value: Book | Line };
   orders: { key: string; value: Order };
   contributions: { key: [string, string]; value: Asset };
   original: { key: string; value: Blob };
@@ -39,7 +41,21 @@ function connect() {
 let connection: ReturnType<typeof connect> | undefined;
 const db = () => (connection ??= connect());
 async function list(store: "books" | "cart") {
-  return (await (await db()).getAll(store))
+  const raw = await (await db()).getAll(store);
+  const rows = [];
+  for (const b of raw) {
+    if (store === "cart" && !("work" in b) && b.revision) {
+      const claim = await repo.read("claim", b.revision);
+      if (claim && claim !== session()?.id) continue;
+    }
+    rows.push(b);
+  }
+  return rows
+    .filter(
+      (b): b is Book =>
+        !("work" in b) &&
+        (store !== "cart" || !b.owner || b.owner === session()?.id),
+    )
     .map((b) => book.parse(b))
     .sort((a, b) => b.year - a.year);
 }
@@ -131,6 +147,17 @@ export const mock: Services = {
   },
   cart: {
     list: () => list("cart"),
+    async bag() {
+      return [
+        ...(await list("cart")),
+        ...(await (await db()).getAll("cart")).filter(
+          (v): v is Line => "work" in v,
+        ),
+      ];
+    },
+    async addLine(line) {
+      await (await db()).put("cart", line, line.id);
+    },
     add: (b) => save("cart", b),
     async remove(id) {
       await (await db()).delete("cart", id);

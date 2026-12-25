@@ -1,11 +1,12 @@
 "use client";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowRight, Minus, Plus } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import Image from "next/image";
 import {
   products,
   createBook,
+  createZine,
   family,
   format,
   quote,
@@ -81,36 +82,39 @@ export function Settings({
       )
     )
       return;
-    if(editing)change((x)=>adapt(x,target))
-else change(x=>{
-const draft=createBook(family(x.template),x.title,target)
-adapt(x,target)
-x.pages=draft.pages
-x.front.items=draft.front.items
-x.front.items[1].color=b.front.items[1].color
-})
+    if (editing) change((x) => adapt(x, target));
+    else
+      change((x) => {
+        const draft = createBook(family(x.template), x.title, target);
+        adapt(x, target);
+        x.pages = draft.pages;
+        x.front.items = draft.front.items;
+        x.front.items[1].color = b.front.items[1].color;
+      });
   }
   return (
     <div className="configfields">
       <fieldset>
         <legend>Binding</legend>
         <div className="segments">
-          {bindings.map((binding) => (
-            <button
-              type="button"
-              key={binding}
-              aria-pressed={b.binding === binding}
-              onClick={() =>
-                select(
-                  products.find(
-                    (p) => p.binding === binding && p.name === f?.name,
-                  ) ?? products.find((p) => p.binding === binding)!,
-                )
-              }
-            >
-              {binding}
-            </button>
-          ))}
+          {bindings
+            .filter((x) => !b.publicationType || x === "Softcover")
+            .map((binding) => (
+              <button
+                type="button"
+                key={binding}
+                aria-pressed={b.binding === binding}
+                onClick={() =>
+                  select(
+                    products.find(
+                      (p) => p.binding === binding && p.name === f?.name,
+                    ) ?? products.find((p) => p.binding === binding)!,
+                  )
+                }
+              >
+                {binding}
+              </button>
+            ))}
         </div>
         <small>{r.description}</small>
       </fieldset>
@@ -253,11 +257,13 @@ x.front.items[1].color=b.front.items[1].color
     </div>
   );
 }
-export function Configure() {
+export function Configure({ zine = false }: { zine?: boolean } = {}) {
   const { slug } = useParams<{ slug: string }>(),
     router = useRouter(),
     t = family(slug);
-  const [b, set] = useState(() => createBook(t, t.title)),
+  const [b, set] = useState(() =>
+      zine ? createZine(t) : createBook(t, t.title),
+    ),
     [slide, show] = useState(0),
     [error, fail] = useState("");
   if (slug !== t.slug && slug !== t.legacy) return <p>Unknown template.</p>;
@@ -311,7 +317,7 @@ export function Configure() {
             const next = structuredClone(b);
             next.title = next.title.trim();
             next.front.items[1].text = next.title;
-next.front.items[1].size=sample.front.items[1].size;
+            next.front.items[1].size = sample.front.items[1].size;
             next.spine.items[0].text = next.title;
             await s.projects.save(next);
             router.push(campaignPath("/studio/" + b.id));
@@ -320,10 +326,12 @@ next.front.items[1].size=sample.front.items[1].size;
           }
         }}
       >
-        <small>PHOTOBOOKS / {t.family.toUpperCase()}</small>
-        <h1>{t.family}</h1>
+        <small>
+          {zine ? "ZINES" : "PHOTOBOOKS"} / {t.family.toUpperCase()}
+        </small>
+        <h1>{zine ? "Make a zine" : t.family}</h1>
         <label>
-          Book title
+          {zine ? "Zine title" : "Book title"}
           <input
             value={b.title}
             maxLength={60}
@@ -333,11 +341,8 @@ next.front.items[1].size=sample.front.items[1].size;
         </label>
         <Settings b={b} set={set} />
         {error}
-        <button className="btn">
-          Start designing <ArrowRight />
-        </button>
+        <button className="btn">Start designing</button>
       </form>
     </section>
   );
 }
-

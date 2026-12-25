@@ -5,7 +5,7 @@ import { services as s } from "@/lib/services";
 import { campaignPath } from "@/lib/campaign";
 import { useData } from "./ui";
 import { Workspace } from "./workspace";
-import { issues, used } from "@/lib/engine";
+import { issues, usageIndex } from "@/lib/engine";
 import { quote, type Book } from "@/lib/document";
 import { money } from "@/lib/catalogue";
 import { Reader } from "./reader";
@@ -44,6 +44,7 @@ export function Summary({ b }: { b: Book }) {
   return (
     <>
       <h3>{b.title}</h3>
+      {b.publicationType === "zine" ? "Zine · " : ""}
       {b.binding} · {b.widthMm} × {b.heightMm} mm ·{" "}
       {b.widthMm === b.heightMm
         ? "Square"
@@ -54,6 +55,31 @@ export function Summary({ b }: { b: Book }) {
       <span className="swatch" style={{ background: b.front.bg }} />
     </>
   );
+}
+function TripChoice() {
+  const a = useData(
+    useCallback(
+      async () =>
+        s.auth.current() ? (await import("@/lib/club")).archive() : null,
+      [],
+    ),
+  );
+  return a ? (
+    <label>
+      Travel log
+      <select name="trip">
+        <option value="">Skip travel logging</option>
+        <option value="new">Create a private trip</option>
+        {a.entries
+          .filter((x) => x.kind === "travels")
+          .map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.title}
+            </option>
+          ))}
+      </select>
+    </label>
+  ) : null;
 }
 export function Review() {
   const b = useBook();
@@ -67,14 +93,24 @@ function Final({ b }: { b: Book }) {
   const report = issues(b),
     router = useRouter(),
     groups = new Map<string, number>();
+  const usage = usageIndex(b);
+  for (const place of b.manual?.places ?? [])
+    groups.set(place, (groups.get(place) ?? 0) + 1);
   for (const photo of b.library)
-    if (photo.place && used(b, photo).length)
+    if (
+      photo.place &&
+      usage.has(
+        photo.asset.source === "local" ? photo.asset.id : photo.asset.name,
+      )
+    )
       groups.set(photo.place, 1 + (groups.get(photo.place) ?? 0));
   const [locations, set] = useState([
       ...new Set([...b.locations, ...groups.keys()]),
     ]),
     [place, input] = useState(""),
-    [mode, pick] = useState("Destinations"),
+    [mode, pick] = useState<NonNullable<Book["locationDecision"]>>(
+      b.locationDecision ?? "Destinations",
+    ),
     [busy, wait] = useState(false),
     [message, note] = useState("");
   const blocking = report.some((r) => r.level === "Critical");
@@ -102,7 +138,7 @@ function Final({ b }: { b: Book }) {
               }
             }}
           >
-            Prototype PDF ↓
+            Prototype PDF
           </button>
         </div>
       </div>
@@ -115,12 +151,46 @@ function Final({ b }: { b: Book }) {
           try {
             const next = {
               ...b,
-              locations: mode === "Destinations" ? [...new Set([...locations,place.trim()].filter(Boolean))] : [],
+              locationDecision: mode,
+              locations:
+                mode === "Destinations"
+                  ? [...new Set([...locations, place.trim()].filter(Boolean))]
+                  : [],
               dates: [f.get("from"), f.get("to")].filter(Boolean).join(" – "),
             };
             await s.projects.save(next);
             const approved = await s.approve(next);
             await s.cart.add(approved);
+            const link = String(f.get("trip") || "");
+            if (link && s.auth.current()) {
+              const { archive, save } = await import("@/lib/club");
+              const a = await archive();
+              if (link === "new") {
+                const id = crypto.randomUUID();
+                a.entries.push({
+                  id,
+                  owner: a.id,
+                  slug: id,
+                  kind: "travels",
+                  title: next.title,
+                  subtitle: "",
+                  places: next.locations.join(", "),
+                  date: String(f.get("from") || ""),
+                  end: String(f.get("to") || ""),
+                  book: b.id,
+                  trip: "",
+                  image: "",
+                  blocks: [],
+                  photos: next.library,
+                });
+              } else
+                a.entries = a.entries.map((t) =>
+                  t.kind === "travels" && t.id === link
+                    ? { ...t, book: b.id }
+                    : t,
+                );
+              await save(a);
+            }
             router.push(campaignPath("/cart"));
           } catch (e) {
             note(String(e));
@@ -152,7 +222,7 @@ function Final({ b }: { b: Book }) {
         <select
           aria-label="Location preference"
           value={mode}
-          onChange={(e) => pick(e.target.value)}
+          onChange={(e) => pick(e.target.value as typeof mode)}
         >
           {["Destinations", "Not about a specific place", "Skip"].map((x) => (
             <option key={x}>{x}</option>
@@ -205,11 +275,19 @@ function Final({ b }: { b: Book }) {
         <div className="tools">
           <label>
             Travel date
-            <input type="date" name="from" />
+            <input
+              type="date"
+              name="from"
+              defaultValue={b.dates.split(" – ")[0]}
+            />
           </label>
           <label>
             Until
-            <input type="date" name="to" />
+            <input
+              type="date"
+              name="to"
+              defaultValue={b.dates.split(" – ")[1]}
+            />
           </label>
         </div>
         <label>
@@ -217,6 +295,7 @@ function Final({ b }: { b: Book }) {
           page order, captions and all print warnings, including any empty
           frames.
         </label>
+        <TripChoice />
         {blocking && (
           <strong role="alert">Fix critical issues before approval.</strong>
         )}

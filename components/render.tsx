@@ -136,11 +136,13 @@ function Mark({ e, b, small }: { e: Item; b: Book; small: boolean }) {
 export function PageArt({
   b,
   p,
-  placeholders=false,small = false,
+  placeholders = false,
+  small = false,
 }: {
   b: Book;
   p: Page;
-  placeholders?:boolean;small?: boolean;
+  placeholders?: boolean;
+  small?: boolean;
 }) {
   return (
     <svg
@@ -150,10 +152,20 @@ export function PageArt({
       viewBox={"0 0 " + b.widthMm + " " + b.heightMm}
       style={{ background: p.bg, display: "block", overflow: "hidden" }}
     >
-      {visibleItems(b, p).map((e) => (
-        placeholders&&e.kind==="image"&&!e.asset?<rect key={e.id} x={e.x} y={e.y} width={e.w} height={e.h} fill="#b6c7bb"/>:<Mark key={e.id} e={e} b={b} small={small} />
-      ))}
+      {visibleItems(b, p).map((e) =>
+        placeholders && e.kind === "image" && !e.asset ? (
+          <rect
+            key={e.id}
+            x={e.x}
+            y={e.y}
+            width={e.w}
+            height={e.h}
+            fill="#b6c7bb"
+          />
+        ) : (
+          <Mark key={e.id} e={e} b={b} small={small} />
+        ),
+      )}
     </svg>
   );
 }
-

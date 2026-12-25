@@ -18,7 +18,8 @@ import { services as s } from "@/lib/services";
 import { campaignPath } from "@/lib/campaign";
 import {
   uid,
-  format,allPages,
+  format,
+  allPages,
   applyLayout,
   element,
   key,
@@ -39,7 +40,7 @@ import {
   reorder,
   story,
   topology,
-  used,
+  usageIndex,
   validatePans,
   visibleItems,
 } from "@/lib/engine";
@@ -115,7 +116,9 @@ export function Workspace({ initial }: { initial: Book }) {
     ),
     [side, choose] = useState(initial.front.id),
     [selected, select] = useState(""),
-    [pair, toggle] = useState(()=>typeof window==="undefined"||window.innerWidth>760),
+    [pair, toggle] = useState(
+      () => typeof window === "undefined" || window.innerWidth > 760,
+    ),
     [zoom, scale] = useState(1);
   const [guides, guide] = useState({
     safe: true,
@@ -142,7 +145,10 @@ export function Workspace({ initial }: { initial: Book }) {
   }, [initial, load]);
   useEffect(() => {
     if (!b || initial.id !== b.id) return;
- if(last.current===b){queueMicrotask(()=>save("Saved"));return}
+    if (last.current === b) {
+      queueMicrotask(() => save("Saved"));
+      return;
+    }
     let done = false;
     queueMicrotask(() => {
       if (!done) save("Saving…");
@@ -210,16 +216,27 @@ export function Workspace({ initial }: { initial: Book }) {
     open(false);
   };
   const pick = (id: string, it: string) => {
-    if(id===doc.spine.id){if(printable(doc)){choose(id);select(doc.spine.items[0].id)}return}const idx = doc.pages.findIndex((a) => a.id === id);
+    if (id === doc.spine.id) {
+      if (printable(doc)) {
+        choose(id);
+        select(doc.spine.items[0].id);
+      }
+      return;
+    }
+    const idx = doc.pages.findIndex((a) => a.id === id);
     go(idx + 1);
     choose(id);
     select(it);
-    if(it&&matchMedia("(max-width:1040px)").matches){show("Edit");open(true)}
+    if (it && matchMedia("(max-width:1040px)").matches) {
+      show("Edit");
+      open(true);
+    }
   };
-  const push = (a: Item) => {if(p===doc.spine)return;
+  const push = (a: Item) => {
+    if (p === doc.spine) return;
     editPage((p) => p.items.push(a));
     select(a.id);
-    if(matchMedia("(max-width:1040px)").matches)show("Edit");
+    if (matchMedia("(max-width:1040px)").matches) show("Edit");
   };
   const add = (kind: "text" | "image") =>
     push(
@@ -267,7 +284,8 @@ export function Workspace({ initial }: { initial: Book }) {
   const photo =
       e && b.library.find((a) => e.asset && key(a.asset) === key(e.asset)),
     dpi = photo && e ? geometry(e, photo).dpi : 0;
-  function layout(name: string) {if(p===doc.spine)return;
+  function layout(name: string) {
+    if (p === doc.spine) return;
     if (
       name === "Blank" &&
       p.items.length &&
@@ -357,6 +375,7 @@ export function Workspace({ initial }: { initial: Book }) {
       tell("");
     }
   }
+  const usage = usageIndex(b);
   const library = (
     <>
       <label className="uploadbox">
@@ -381,7 +400,7 @@ export function Workspace({ initial }: { initial: Book }) {
       <div className="photolist">
         {b.library.map((a) => {
           const k = key(a.asset),
-            refs = used(b, a);
+            refs = [...(usage.get(key(a.asset)) ?? [])];
           return (
             <div key={k}>
               <Lazy>
@@ -832,7 +851,14 @@ export function Workspace({ initial }: { initial: Book }) {
               Close
             </button>
           </div>
-          {tab==="Edit"?<><div className="widephoto">{library}</div>{inspect}</>:panels[tab]}
+          {tab === "Edit" ? (
+            <>
+              <div className="widephoto">{library}</div>
+              {inspect}
+            </>
+          ) : (
+            panels[tab]
+          )}
         </aside>
         <section className="drawing">
           <div className="tools">
@@ -842,7 +868,9 @@ export function Workspace({ initial }: { initial: Book }) {
             <strong>
               {n
                 ? "Page " + n + " / " + b.pages.length
-                : spineWidth(b)?"Cover · " + spineWidth(b) + " mm spine":"Softcover"}
+                : spineWidth(b)
+                  ? "Cover · " + spineWidth(b) + " mm spine"
+                  : "Softcover"}
             </strong>
             <button aria-label="Next page" onClick={() => jump(n + 1)}>
               <ChevronRight />
@@ -893,9 +921,11 @@ export function Workspace({ initial }: { initial: Book }) {
               {warning && face && opposite && (
                 <button
                   onClick={() =>
-                    change((x) =>
-                      {const a=b.pages.indexOf(opposite),c=b.pages.indexOf(face);[x.pages[a],x.pages[c]]=[x.pages[c],x.pages[a]]},
-                    )
+                    change((x) => {
+                      const a = b.pages.indexOf(opposite),
+                        c = b.pages.indexOf(face);
+                      [x.pages[a], x.pages[c]] = [x.pages[c], x.pages[a]];
+                    })
                   }
                 >
                   Move to facing spread
@@ -909,7 +939,8 @@ export function Workspace({ initial }: { initial: Book }) {
               <button onClick={() => dismiss(p.id)}>Keep separate</button>
             </div>
           )}
-          <Canvas side={side}
+          <Canvas
+            side={side}
             b={b}
             index={n}
             pair={pair}
@@ -1006,8 +1037,7 @@ export function Workspace({ initial }: { initial: Book }) {
                   {Array.from({ length: spec.max }, (_, i) => i + 1)
                     .filter(
                       (i) =>
-                        i >= format(b).min &&
-                        i % rules[b.binding].step === 0,
+                        i >= format(b).min && i % rules[b.binding].step === 0,
                     )
                     .map((i) => (
                       <option key={i}>{i}</option>

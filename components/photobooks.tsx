@@ -2,9 +2,6 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowRight,
-  ArrowDown,
-  Menu,
   X,
   Plus,
   Images,
@@ -21,7 +18,7 @@ import {
 import { services as s } from "@/lib/services";
 import type { Pathway } from "@/lib/campaign";
 import Link from "./journey-link";
-import { Wordmark, Stamp } from "./ui";
+import { Stamp } from "./ui";
 
 const routes = {
   template: {
@@ -137,7 +134,7 @@ function Frame({ step }: { step: number }) {
 function Make() {
   return (
     <a className="btn" href="#create">
-      Make a book <ArrowRight size={19} />
+      Make a book
     </a>
   );
 }
@@ -152,7 +149,7 @@ function DialogContent({ mode }: { mode: Modal }) {
         <>
           <p>Continue as a guest or use your local account.</p>
           <Access />
-          <Link href="/account/bookshelf">Open My Bookshelf</Link>
+          <Link href="/club/bookshelf">Open My Bookshelf</Link>
         </>
       ) : mode === "template" ? (
         <Gallery />
@@ -183,8 +180,7 @@ const Drop = dynamic(() => import("./manual").then((m) => m.Drop), {
   ssr: false,
 });
 export default function Photobooks() {
-  const [mode, set] = useState<Modal>("guest"),
-    [menu, toggle] = useState(false);
+  const [mode, set] = useState<Modal>("guest");
   const dialog = useRef<HTMLDialogElement>(null),
     viewed = useRef(false);
   useEffect(() => {
@@ -209,33 +205,6 @@ export default function Photobooks() {
   }
   return (
     <div className="ad">
-      <header>
-        <div className="bar">
-          <Wordmark />
-          <nav
-            id="ad-nav"
-            className={menu ? "expanded" : ""}
-            onClick={() => toggle(false)}
-          >
-            <a href="#how">How it works</a>
-            <a href="#books">Our books</a>
-            <a href="#club">The club</a>
-          </nav>
-          <button className="signin" onClick={() => open("guest")}>
-            Sign in
-          </button>
-          <Make />
-          <button
-            className="hamburger"
-            aria-label="Navigation"
-            aria-expanded={menu}
-            aria-controls="ad-nav"
-            onClick={() => toggle(!menu)}
-          >
-            {menu ? <X /> : <Menu />}
-          </button>
-        </div>
-      </header>
       <section className="lead">
         <div className="intro">
           <div className="tag">
@@ -255,7 +224,7 @@ export default function Photobooks() {
           <div className="actions">
             <Make />
             <a href="#books" className="textlink">
-              Explore our books <ArrowDown size={17} />
+              Explore our books
             </a>
           </div>
         </div>
@@ -273,6 +242,12 @@ export default function Photobooks() {
           </div>
         </div>
       </section>
+      <div className="ad-index">
+        <a href="#how">How it works</a>
+        <a href="#books">Our books</a>
+        <a href="#club">Inside the Club</a>
+        <button onClick={() => open("guest")}>Sign in</button>
+      </div>
       <section id="create" className="pad">
         <h2>
           Three ways to make a book<span>.</span>
@@ -294,7 +269,6 @@ export default function Photobooks() {
                   onClick={() => open(key)}
                 >
                   {cta}
-                  <ArrowRight size={19} />
                 </button>
               </article>
             );
@@ -376,8 +350,8 @@ export default function Photobooks() {
           </div>
         </div>
         <p className="note">
-          Try the studio, automatic layouts and a local photo
-          inbox. Printing and delivery are still in development.
+          Try the studio, automatic layouts and a local photo inbox. Printing
+          and delivery are still in development.
         </p>
       </section>
       <section className="feature" id="club">
@@ -411,7 +385,7 @@ export default function Photobooks() {
             reader in Mumbai to a bookshelf in Kyoto.
           </p>
           <Link href="/account/bookshelf" className="textlink">
-            Explore My Bookshelf <ArrowRight />
+            Explore My Bookshelf
           </Link>
         </div>
       </section>
@@ -439,7 +413,7 @@ export default function Photobooks() {
             aria-haspopup="dialog"
             onClick={() => open("upload")}
           >
-            Upload your design <ArrowRight />
+            Upload your design
           </button>
         </div>
         <figure>
@@ -504,4 +478,3 @@ export default function Photobooks() {
     </div>
   );
 }
-

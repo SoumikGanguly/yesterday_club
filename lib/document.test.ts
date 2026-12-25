@@ -48,4 +48,3 @@ test("all bindings and legacy hardcover prices", () => {
     ),
   ).toBe(149900);
 });
-

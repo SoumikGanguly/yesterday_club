@@ -24,7 +24,8 @@ export type Guides = {
 };
 export type CanvasProps = {
   b: Book;
-  side:string;index: number;
+  side: string;
+  index: number;
   pair: boolean;
   zoom: number;
   guides: Guides;
@@ -91,7 +92,8 @@ function Artwork({ e, b }: { e: Item; b: Book }) {
     />
   );
 }
-export default function Canvas({side,
+export default function Canvas({
+  side,
   b,
   index,
   pair,
@@ -102,7 +104,16 @@ export default function Canvas({side,
   update,
   drop,
 }: CanvasProps) {
-  const sides = index===0&&!pair?[{p:side===b.back.id?b.back:b.front,span:b.widthMm,offset:0}]:surfaces(b, index, pair),
+  const sides =
+      index === 0 && !pair
+        ? [
+            {
+              p: side === b.back.id ? b.back : b.front,
+              span: b.widthMm,
+              offset: 0,
+            },
+          ]
+        : surfaces(b, index, pair),
     w = sides.reduce((s, x) => s + x.span, 0),
     h = b.heightMm,
     m = spec.bleed,
@@ -344,4 +355,3 @@ import { topology } from "@/lib/engine";
 function topRight(b: Book, index: number) {
   return topology(b)[index - 1]?.side === "right";
 }
-

@@ -29,6 +29,8 @@ export interface Services {
   bookshelf: { list: () => Promise<Book[]> };
   passport: { stamps: () => Promise<number[]> };
   cart: {
+    bag: () => Promise<(Book | import("./world").Line)[]>;
+    addLine: (line: import("./world").Line) => Promise<void>;
     list: () => Promise<Book[]>;
     add: (b: Book) => Promise<void>;
     remove: (id: string) => Promise<void>;

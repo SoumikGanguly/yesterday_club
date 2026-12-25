@@ -4,7 +4,8 @@ import {
   blank,
   format,
   key,
-  preset,printable,
+  preset,
+  printable,
   spineWidth,
   type Book,
   type Item,
@@ -103,10 +104,23 @@ export function validatePans(b: Book) {
     ),
   );
 }
+export function usageIndex(b: Book) {
+  const index = new Map<string, Set<Page>>(),
+    pages = allPages(b),
+    ids = new Map(pages.map((p) => [p.id, p]));
+  for (const p of pages)
+    for (const e of p.items) {
+      if (!e.asset) continue;
+      const id = key(e.asset),
+        refs = index.get(id) ?? new Set<Page>();
+      refs.add(p);
+      if (e.across && ids.has(e.across)) refs.add(ids.get(e.across)!);
+      index.set(id, refs);
+    }
+  return index;
+}
 export function used(b: Book, a: Photo) {
-  return allPages(b).filter((p) =>
-    visibleItems(b,p).some((e) => e.asset && key(e.asset) === key(a.asset)),
-  );
+  return [...(usageIndex(b).get(key(a.asset)) ?? [])];
 }
 export function geometry(e: Item, a: Pick<Photo, "width" | "height">) {
   const turn = e.angle % 180 !== 0,
@@ -134,6 +148,8 @@ export function issues(b: Book) {
   } catch {
     add(0, "Choose a new physical format", "Critical");
   }
+  if (!Object.hasOwn(rules[b.binding].covers, b.material))
+    add(0, "Incompatible cover material", "Critical");
   if (b.manual) return [...out, ...b.manual.report];
   for (const p of validatePans(b))
     add(
@@ -224,14 +240,22 @@ export function story(b: Book, photos: Photo[], seed: number, count?: number) {
     ordered.splice(ordered.indexOf(last), 1);
     ordered.push(last);
   }
-const cover=next.front.items.find(e=>e.kind==='image')??preset(b,'Centred')[0]
-  if(!next.front.items.includes(cover))next.front.items.unshift(cover)
-  function fit(e:Item,a:Photo){
-  e.asset=a.asset
-  const dpi=geometry(e,a).dpi
-  if(dpi<spec.warn){const k=dpi/spec.warn*.98;e.x+=e.w*(1-k)/2;e.y+=e.h*(1-k)/2;e.w*=k;e.h*=k;e.bleed=false}
+  const cover =
+    next.front.items.find((e) => e.kind === "image") ?? preset(b, "Centred")[0];
+  if (!next.front.items.includes(cover)) next.front.items.unshift(cover);
+  function fit(e: Item, a: Photo) {
+    e.asset = a.asset;
+    const dpi = geometry(e, a).dpi;
+    if (dpi < spec.warn) {
+      const k = (dpi / spec.warn) * 0.98;
+      e.x += (e.w * (1 - k)) / 2;
+      e.y += (e.h * (1 - k)) / 2;
+      e.w *= k;
+      e.h *= k;
+      e.bleed = false;
+    }
   }
-  fit(cover,best)
+  fit(cover, best);
   next.cover = best.asset;
   next.pages = Array.from({ length: n }, () => blank());
   let prev = "";
@@ -262,12 +286,12 @@ const cover=next.front.items.find(e=>e.kind==='image')??preset(b,'Centred')[0]
               ? ["Full bleed", quiet]
               : [quiet, "Centred"];
     let layout = choices[pick(choices.length)];
-    if (layout === prev && choices.length > 1 && pick(3)!==0)
+    if (layout === prev && choices.length > 1 && pick(3) !== 0)
       layout = choices.find((c) => c !== prev) ?? layout;
     if ((!i || ordered.length === 1) && choices.includes("Full bleed"))
       layout = "Full bleed";
     applyLayout(next, p, layout);
-    for (const e of p.items) fit(e,ordered.shift()!);
+    for (const e of p.items) fit(e, ordered.shift()!);
     prev = layout;
   }
   return next;
@@ -298,7 +322,3 @@ export function visibleItems(b: Book, p: Page) {
   );
   return [...copy, ...pans];
 }
-
-
-
-

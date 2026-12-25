@@ -3,7 +3,8 @@ import { useCallback, useState } from "react";
 import { services as s } from "@/lib/services";
 import { mock } from "@/lib/mock";
 import { money, papers, spec, rules } from "@/lib/catalogue";
-// hello
+import { works, makeLine, artists, earnings } from "@/lib/world";
+import { Office } from "./finance";
 import {
   createBook,
   layouts,
@@ -27,6 +28,7 @@ const modules = [
   "Catalogue",
   "Templates",
   "Club",
+  "Publishing",
 ];
 async function demo(seed: boolean) {
   await s.admin.reset();
@@ -41,7 +43,24 @@ async function demo(seed: boolean) {
   } as const;
   for (const k of Object.keys(ids) as (keyof typeof ids)[])
     await s.repo.remove(k, ids[k]);
+  await s.repo.remove("ledger", "demo-order-work-00-0");
   if (!seed) return;
+  const edition = works[0],
+    line = makeLine(edition, edition.variants[0], 1, artists),
+    date = new Date().toISOString();
+  await s.repo.put("ledger", "demo-order-" + line.id, {
+    id: "demo-order-" + line.id,
+    creator: edition.owner,
+    collector: "demo-member",
+    date,
+    order: ids.purchase,
+    region: "Goa",
+    line,
+    status: "Pending",
+    fulfilment: "Payment received",
+    adjustment: 0,
+    ...earnings(line.price, edition.variants[0].cost, 12),
+  });
   const books = templates.map((t, i) =>
     createBook(
       t,
@@ -82,7 +101,8 @@ async function demo(seed: boolean) {
     member: "demo-member",
     customer,
     books: [book],
-    totalPaise: quote(book),
+    lines: [line],
+    totalPaise: quote(book) + line.price,
     status: "Payment received",
     history: [{ status: "Payment received", date: new Date().toISOString() }],
   });
@@ -163,6 +183,12 @@ function OrderRow({ o, refresh }: { o: Purchase; refresh: () => void }) {
         {o.status} · Shipping{" "}
         {index === 7 || index === 8 ? o.status : "Inactive"}
       </p>
+      {o.lines?.map((l) => (
+        <p key={l.id}>
+          {l.title} · {l.variant} × {l.qty} · {l.creator || "House"} ·{" "}
+          {l.revision} · {money(l.price * l.qty)} · {o.status}
+        </p>
+      ))}
       {o.books.map((b) => (
         <p key={b.id}>
           {b.title} · {b.binding} · {b.widthMm} × {b.heightMm} mm · {b.paper} ·{" "}
@@ -243,7 +269,13 @@ export function Admin() {
           Local administrator simulation. Includes private demo and customer
           data on this device. No production access controls.
         </p>
-        <button className="btn" onClick={() => login(true)}>
+        <button
+          className="btn"
+          onClick={() => {
+            sessionStorage.setItem("yc:office", "open");
+            login(true);
+          }}
+        >
           Enter mock admin
         </button>
       </section>
@@ -284,9 +316,17 @@ export function Admin() {
             {m}
           </button>
         ))}
-        <button onClick={() => login(false)}>End session</button>
+        <button
+          onClick={() => {
+            sessionStorage.removeItem("yc:office");
+            login(false);
+          }}
+        >
+          End session
+        </button>
       </div>
       <p role="status">{msg}</p>
+      {tab === "Publishing" && <Office />}
       {tab === "Overview" && (
         <>
           <div className="metrics">

@@ -12,7 +12,18 @@ import {
 const base: Services = mock;
 export const services = {
   ...base,
-  auth,
+  auth: {
+    ...auth,
+    async enter(...args: Parameters<typeof auth.enter>) {
+      const m = await auth.enter(...args);
+      for (const b of await base.projects.list())
+        if (!b.owner && b.scope === "personal")
+          await base.projects.save({ ...b, owner: m.id });
+      for (const b of await base.cart.list())
+        if (b.revision && !b.owner) await repo.put("claim", b.revision, m.id);
+      return m;
+    },
+  },
   collaboration,
   payment,
   approve,
@@ -20,8 +31,21 @@ export const services = {
   transition,
   projects: {
     ...base.projects,
+    async get(id: string) {
+      const b = await base.projects.get(id);
+      return b?.owner && b.owner !== session()?.id ? undefined : b;
+    },
     async save(b: import("./document").Book) {
-      const next = { ...b };
+      const old = await base.projects.get(b.id);
+      if ([old?.owner, b.owner].some((x) => x && x !== session()?.id))
+        throw Error("Private project");
+      const next = {
+        ...b,
+        owner:
+          b.owner ??
+          old?.owner ??
+          (b.scope === "personal" ? session()?.id : undefined),
+      };
       delete next.revision;
       delete next.qty;
       await base.projects.save(next);

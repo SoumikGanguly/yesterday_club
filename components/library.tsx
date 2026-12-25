@@ -4,17 +4,25 @@ import { useState } from "react";
 import { LayoutGrid, List, ChevronDown } from "lucide-react";
 import { services } from "@/lib/services";
 import { Cover, NewBook, Stamp, useData } from "./ui";
-export function Library({ projects = false }: { projects?: boolean }) {
+export function Library({
+  projects = false,
+  samplesOnly = false,
+}: {
+  projects?: boolean;
+  samplesOnly?: boolean;
+}) {
+  const cart = useData(services.cart.list);
   const data = useData(
     projects ? services.projects.list : services.bookshelf.list,
   );
   const [filter, choose] = useState("All books"),
     [sort, order] = useState("Newest first"),
     [grid, layout] = useState(true);
-  const books = (data ?? []).filter(
-    (b) =>
-      filter === "All books" ||
-      (filter === "Samples" ? b.scope === "demo" : b.scope === "personal"),
+  const books = (data ?? []).filter((b) =>
+    samplesOnly
+      ? b.scope === "demo"
+      : filter === "All books" ||
+        (filter === "Samples" ? b.scope === "demo" : b.scope === "personal"),
   );
   books.sort((a, b) =>
     sort === "Title A–Z"
@@ -25,14 +33,23 @@ export function Library({ projects = false }: { projects?: boolean }) {
     <>
       <div className="heading flex items-center justify-between">
         <div className="flex items-center">
-          <h1>{projects ? "My Projects" : "My Bookshelf"}</h1>
+          <h1>
+            {samplesOnly
+              ? "Sample books"
+              : projects
+                ? "My Projects"
+                : "My Bookshelf"}
+          </h1>
           <Stamp />
         </div>
         <NewBook />
       </div>
       <div className="toolbar flex justify-between items-center">
         <div className="tabs">
-          {["All books", "Personal", "Samples"].map((f) => (
+          {(samplesOnly
+            ? ["Samples"]
+            : ["All books", "Personal", "Samples"]
+          ).map((f) => (
             <button
               key={f}
               aria-pressed={filter === f}
@@ -105,7 +122,13 @@ export function Library({ projects = false }: { projects?: boolean }) {
                 <h2>{b.title}</h2>
                 <small>
                   {b.year} &nbsp;·&nbsp; {b.pages.length} pages &nbsp;·&nbsp;{" "}
-                  {b.scope === "demo" ? "Sample" : "Personal"}
+                  {b.scope === "demo"
+                    ? "Sample"
+                    : projects
+                      ? cart?.some((x) => x.id === b.id && x.revision)
+                        ? "Private draft"
+                        : "In progress"
+                      : "Private"}
                 </small>
               </div>
             </Link>

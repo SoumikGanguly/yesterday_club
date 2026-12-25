@@ -73,6 +73,7 @@ export async function build(b: Book, zip = false) {
     );
     return bundle();
   }
+  const extensions = new Map<string, string>();
   const pdf = await PDFDocument.create(),
     images = new Map<string, PDFImage>(),
     fonts = new Map<string, PDFFont>();
@@ -112,7 +113,13 @@ export async function build(b: Book, zip = false) {
       let data: Uint8Array = original;
       if (
         typeof window !== "undefined" &&
-        (file.type === "image/webp" || file.type === "image/jpeg")
+        (file.type === "image/webp" ||
+          (file.type === "image/jpeg" &&
+            ((await (
+              await import("exifr")
+            ).default
+              .orientation(file)
+              .catch(() => 1)) ?? 1) > 1))
       ) {
         const bitmap = await createImageBitmap(file);
         try {
@@ -134,7 +141,9 @@ export async function build(b: Book, zip = false) {
       images.set(id, jpg ? await pdf.embedJpg(data) : await pdf.embedPng(data));
       if (zip) {
         files[id + ".original"] = original;
-        files[id + ".image"] = data;
+        const ext = jpg ? ".jpg" : ".png";
+        extensions.set(id, ext);
+        files[id + ext] = data;
       }
     }
     return images.get(id)!;
@@ -285,7 +294,8 @@ export async function build(b: Book, zip = false) {
           svg +=
             '<image href="' +
             key(e.asset) +
-            '.image" transform="translate(' +
+            (extensions.get(key(e.asset)) ?? "") +
+            '" transform="translate(' +
             (x + g.cx) +
             " " +
             (y + g.cy) +

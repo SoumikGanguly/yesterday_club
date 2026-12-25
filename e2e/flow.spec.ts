@@ -23,4 +23,3 @@ test("mobile collection filters", async ({ page }) => {
   await page.getByRole("button", { name: "Personal" }).click();
   await expect(page.getByText(/No books here/)).toBeVisible();
 });
-

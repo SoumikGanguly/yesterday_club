@@ -14,9 +14,11 @@ export function utms(search: string) {
   ).toString();
 }
 export function campaignPath(path: string, query = utms(location.search)) {
-  if(!query)return path
- const [base,hash]=path.split('#')
- return base+(base.includes('?')?'&':'?')+query+(hash?'#'+hash:'')
+  if (!query) return path;
+  const [base, hash] = path.split("#");
+  return (
+    base + (base.includes("?") ? "&" : "?") + query + (hash ? "#" + hash : "")
+  );
 }
 export function track(event: CampaignEvent) {
   const detail = { ...event, utm: utms(location.search), time: Date.now() };
@@ -29,4 +31,3 @@ export function track(event: CampaignEvent) {
     /* Analytics must never block creation. */
   }
 }
-

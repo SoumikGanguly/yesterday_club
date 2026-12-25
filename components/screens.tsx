@@ -3,14 +3,15 @@ import { useParams, useRouter } from "next/navigation";
 import { useState, useCallback } from "react";
 import { services as s } from "@/lib/services";
 import { campaignPath } from "@/lib/campaign";
-import { Cover, Stamp, useData, NewBook } from "./ui";
+import { Cover, Stamp, useData } from "./ui";
 import { Gate } from "./access";
 import { Summary } from "./studio";
 import { Reader } from "./reader";
 import Link from "./journey-link";
-import { subtotal, total, type Customer } from "@/lib/local";
-import { money, shipping, linePrice, spec } from "@/lib/catalogue";
-import { quote, uid, type Book } from "@/lib/document";
+import { Pic } from "./paper";
+import { type Bag, subtotal, total, type Customer } from "@/lib/local";
+import { money, shipping } from "@/lib/catalogue";
+import { quote, uid } from "@/lib/document";
 export { Admin } from "./admin";
 export function Passport() {
   const data = useData(
@@ -73,27 +74,48 @@ function Rows({
   books,
   edit,
 }: {
-  books: Book[];
-  edit?: (b: Book, q: number) => Promise<void>;
+  books: Bag;
+  edit?: (b: Bag[number], q: number) => Promise<void>;
 }) {
   return (
     <div className="basket">
       {books.map((b) => (
         <article key={b.id}>
           <div className="basketcover">
-            <Cover b={b} />
+            {"work" in b ? (
+              <div className="press">
+                <Pic src={b.image} alt={b.title} />
+              </div>
+            ) : (
+              <Cover b={b} />
+            )}
           </div>
           <div>
-            <Summary b={b} />
-            <small>
-              {money(quote(b))} each ·{" "}
-              {b.revision ? "Approved copy" : "Reapproval required"}
-            </small>
-            {edit && (
-              <div className="tools">
-                <Link href={"/studio/" + b.id}>Edit project</Link>
-                <button onClick={() => edit(b, 0)}>Remove</button>
-              </div>
+            {"work" in b ? (
+              <>
+                <h3>
+                  <Link href={b.url}>{b.title}</Link>
+                </h3>
+                <p>
+                  {b.variant} · {money(b.price)} each{" "}
+                  {b.numbers?.length ? " · No. " + b.numbers.join(", ") : ""}
+                </p>
+                {edit && <button onClick={() => edit(b, 0)}>Remove</button>}
+              </>
+            ) : (
+              <>
+                <Summary b={b} />
+                <small>
+                  {money(quote(b))} each ·{" "}
+                  {b.revision ? "Approved copy" : "Reapproval required"}
+                </small>
+                {edit && (
+                  <div className="tools">
+                    <Link href={"/studio/" + b.id}>Edit project</Link>
+                    <button onClick={() => edit(b, 0)}>Remove</button>
+                  </div>
+                )}
+              </>
             )}
           </div>
           <div>
@@ -117,18 +139,18 @@ function Rows({
             ) : (
               <small>{b.qty ?? 1} copies</small>
             )}
-            <strong>{money(linePrice(quote(b), b.qty ?? 1))}</strong>
+            <strong>{money(subtotal([b]))}</strong>
           </div>
         </article>
       ))}
     </div>
   );
 }
-function Totals({ books }: { books: Book[] }) {
+function Totals({ books }: { books: Bag }) {
   return (
     <div className="totals">
       <div>
-        Books <b>{money(subtotal(books))}</b>
+        Items <b>{money(subtotal(books))}</b>
       </div>
       <div>
         Standard shipping <b>{money(shipping(subtotal(books)))}</b>
@@ -137,53 +159,6 @@ function Totals({ books }: { books: Book[] }) {
         Total <b>{money(total(books))}</b>
       </div>
     </div>
-  );
-}
-export function Cart() {
-  const [tick, refresh] = useState(0),
-    data = useData(
-      useCallback(async () => ({ tick, books: await s.cart.list() }), [tick]),
-    );
-  if (!data) return <p>Opening bag…</p>;
-  const books = data.books;
-  return (
-    <>
-      <h1>Your bag</h1>
-      <p>
-        Editing a design removes its approved copy from the bag. Review it again
-        to add the new edition.
-      </p>
-      {!books.length ? (
-        <NewBook />
-      ) : (
-        <section className="shopping">
-          <Rows
-            books={books}
-            edit={async (b, q) => {
-              if (q) await s.cart.add({ ...b, qty: q });
-              else await s.cart.remove(b.id);
-              refresh(tick + 1);
-            }}
-          />
-          <div className="invoice">
-            <h2>Order summary</h2>
-            <Totals books={books} />
-            <small>
-              Identical copies per edition ·{" "}
-              {spec.discounts
-                .map(([min, pct]) => min + "+ save " + pct + "%")
-                .reverse()
-                .join(" / ")}
-              . Free standard delivery from {money(spec.freeAt)} after
-              discounts.
-            </small>
-            <Link className="btn" href="/checkout">
-              Checkout
-            </Link>
-          </div>
-        </section>
-      )}
-    </>
   );
 }
 export function Checkout() {
@@ -201,7 +176,7 @@ export function Checkout() {
   );
 }
 function Payment() {
-  const books = useData(s.cart.list),
+  const books = useData(s.cart.bag),
     m = s.auth.current()!,
     router = useRouter();
   const [id] = useState(uid),
@@ -222,6 +197,7 @@ function Payment() {
               email: v("email"),
               phone: v("phone"),
               address: v("address"),
+              region: v("region"),
               billing: same ? v("address") : v("billing"),
               method: v("method"),
               delivery: "Standard",
@@ -250,6 +226,10 @@ function Payment() {
         }}
       >
         <h2>Contact</h2>
+        <label>
+          Destination state or country for creator statistics (optional)
+          <input name="region" />
+        </label>
         <label>
           Full name
           <input required name="name" defaultValue={m.name} />
@@ -341,7 +321,7 @@ export function Receipt() {
         {o.status} · {money(o.totalPaise)} · {o.customer.delivery} ·{" "}
         {o.customer.address}
       </p>
-      <Rows books={o.books} />
+      <Rows books={[...o.books, ...(o.lines ?? [])]} />
       <p>This is a simulated order. No payment or delivery took place.</p>
       <div className="tools">
         <Link className="btn" href="/account/bookshelf">

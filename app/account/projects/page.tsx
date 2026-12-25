@@ -1,4 +1,8 @@
-import { Library } from "@/components/library";
-export default function Page() {
-  return <Library projects />;
+import { redirect } from "next/navigation";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string>>;
+}) {
+  redirect("/club/projects?" + new URLSearchParams(await searchParams));
 }

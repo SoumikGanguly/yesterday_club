@@ -1,4 +1,15 @@
-import {book as schema} from "./document";import { openDB } from "idb";
+import {
+  campaign,
+  works,
+  goods,
+  allocate,
+  earnings,
+  type Line,
+  type Work,
+  type Ledger,
+} from "./world";
+import { book as schema } from "./document";
+import { openDB } from "idb";
 import {
   quote,
   uid,
@@ -70,6 +81,7 @@ export const stages = [
 ] as const;
 export type Status = (typeof stages)[number];
 export type Customer = {
+  region?: string;
   name: string;
   phone: string;
   email: string;
@@ -82,6 +94,7 @@ export type Purchase = {
   id: string;
   member: string;
   books: Book[];
+  lines?: import("./world").Line[];
   customer: Customer;
   totalPaise: number;
   status: Status;
@@ -116,7 +129,7 @@ export type Volume = {
     page: number;
   }[];
 };
-type Data = {
+type Data = import("./world").Records & {
   account: Credentials;
   invite: Invite;
   contribution: Contribution;
@@ -140,7 +153,7 @@ const connect = () =>
     },
   });
 let handle: ReturnType<typeof connect> | undefined;
-const db = () => (handle ??= connect());
+export const db = () => (handle ??= connect());
 type Kind = keyof Data;
 const range = (k: Kind) => IDBKeyRange.bound(k + ":", k + ":\uffff");
 export const repo = {
@@ -187,6 +200,7 @@ export const auth = {
   current: session,
   logout() {
     sessionStorage.removeItem("yc:member");
+    sessionStorage.removeItem("yc:office");
   },
   async enter(
     mode: "sign in" | "sign up" | "recover",
@@ -280,9 +294,14 @@ export const collaboration = {
     await tx.done;
   },
 };
-export const subtotal = (books: Book[]) =>
-  books.reduce((sum, b) => sum + linePrice(quote(b), b.qty ?? 1), 0);
-export const total = (books: Book[]) =>
+export type Bag = (Book | Line)[];
+export const subtotal = (books: Bag) =>
+  books.reduce(
+    (sum, b) =>
+      sum + ("work" in b ? b.price * b.qty : linePrice(quote(b), b.qty ?? 1)),
+    0,
+  );
+export const total = (books: Bag) =>
   subtotal(books) + shipping(subtotal(books));
 export function volumes(items: ShelfItem[]): Volume[] {
   const entries = items
@@ -316,15 +335,17 @@ export function volumes(items: ShelfItem[]): Volume[] {
 export interface PaymentAdapter {
   confirm: (
     id: string,
-    books: Book[],
+    books: Bag,
     customer: Customer,
     result: "success" | "cancel" | "failure",
   ) => Promise<Purchase>;
 }
 export const payment: PaymentAdapter = {
-  async confirm(id, books, customer, result) {
+  async confirm(id, bag, customer, result) {
+    const books = bag.filter((x): x is Book => !("work" in x)),
+      lines = bag.filter((x): x is Line => "work" in x).map((x) => ({ ...x }));
     const member = session()?.id;
-    if (!member || !books.length) throw Error("Sign in with a non-empty bag.");
+    if (!member || !bag.length) throw Error("Sign in with a non-empty bag.");
     if (result !== "success")
       throw Error(
         result === "cancel"
@@ -342,6 +363,8 @@ export const payment: PaymentAdapter = {
       const approved = await s.get("approval:" + b.revision);
       if (
         !approved ||
+        ((await s.get("claim:" + b.revision)) ?? member) !== member ||
+        (approved.owner && approved.owner !== member) ||
         JSON.stringify({ ...b, qty: undefined }) !==
           JSON.stringify({ ...approved, qty: undefined }) ||
         !Number.isInteger(b.qty ?? 1) ||
@@ -351,6 +374,58 @@ export const payment: PaymentAdapter = {
       const used = await s.get("paid:" + b.revision);
       if (used) throw Error("This revision was already paid for.");
     }
+    const config = (await s.get("config:site")) ?? campaign;
+    const ledger: Ledger[] = [],
+      inventory = new Map<string, number>();
+    for (const l of lines) {
+      const w: Work =
+        (await s.get("work:" + l.work)) ??
+        [...works, ...goods].find((x) => x.id === l.work);
+      const v = w?.variants.find((x) => x.name === l.variant);
+      if (
+        !w ||
+        !v ||
+        w.proof !== "Published" ||
+        w.revision !== l.revision ||
+        v.price !== l.price ||
+        w.owner !== l.creator ||
+        w.kind !== l.kind ||
+        l.id !== w.id + "-" + w.variants.indexOf(v) ||
+        (w.owner &&
+          !w.owner.startsWith("yc-") &&
+          !(await s.get("profile:" + w.owner)))
+      )
+        throw Error("This edition changed. Remove it and choose it again.");
+      l.image = w.image;
+      l.previews = w.previews;
+      l.title = w.title;
+      const used = inventory.get(w.id) ?? (await s.get("stock:" + w.id)) ?? 0;
+      l.numbers = allocate(w, used, l.qty);
+      inventory.set(w.id, used + l.qty);
+      if (l.creator) {
+        const x = earnings(l.price, v.cost, config.commission);
+        if (x.net < 0) throw Error("Edition pricing needs review");
+        ledger.push({
+          id: id + "-" + l.id,
+          order: id,
+          creator: l.creator,
+          collector: member,
+          line: l,
+          date: new Date().toISOString(),
+          region: customer.region || "",
+          fulfilment: stages[0],
+          status: "Pending",
+          gross: x.gross * l.qty,
+          fees: x.fees * l.qty,
+          commission: x.commission * l.qty,
+          production: x.production * l.qty,
+          net: x.net * l.qty,
+          adjustment: 0,
+        });
+      }
+    }
+    for (const [key, value] of inventory) await s.put(value, "stock:" + key);
+    for (const row of ledger) await s.add(row, "ledger:" + row.id);
     const status = stages[0],
       order: Purchase = {
         id,
@@ -358,7 +433,8 @@ export const payment: PaymentAdapter = {
         customer,
         status,
         books,
-        totalPaise: total(books),
+        lines,
+        totalPaise: total(bag),
         history: [{ status, date: new Date().toISOString() }],
       };
     await s.add(order, "purchase:" + id);
@@ -373,12 +449,15 @@ export const payment: PaymentAdapter = {
       };
       await s.add(entry, "shelf:" + entry.id);
       await s.add(id, "paid:" + entry.id);
+      await s.put(member, "claim:" + entry.id);
     }
     await tx.done;
     return order;
   },
 };
 export async function transition(id: string, status: Status) {
+  if (sessionStorage.getItem("yc:office") !== "open")
+    throw Error("Administrator session required.");
   const tx = (await db()).transaction("data", "readwrite"),
     s = tx.store,
     o: Purchase = await s.get("purchase:" + id);
@@ -409,6 +488,21 @@ export async function transition(id: string, status: Status) {
           "art:" + destination,
         );
   }
+  for (const l of o.lines ?? []) {
+    const row: Ledger = await s.get("ledger:" + o.id + "-" + l.id);
+    if (["Refunded", "Cancelled"].includes(status))
+      await s.delete("publicShelf:" + o.id + "-" + l.id);
+    if (!row) continue;
+    row.fulfilment = status;
+    if (["Cancelled", "Refunded"].includes(status)) {
+      row.adjustment = -row.net;
+      row.status = "Reversed";
+    } else if (status === "Dispatched") row.status = "Eligible";
+    await s.put(row, "ledger:" + row.id);
+  }
+  for (const item of items)
+    if (item.eligibility === "revoked")
+      await s.delete("publicShelf:" + item.id);
   await s.put(volumes(items), "passport:" + o.member);
   await tx.done;
 }
@@ -423,4 +517,3 @@ export async function approve(book: Book) {
   await (await db()).add("data", b, "approval:" + b.revision);
   return b;
 }
-
