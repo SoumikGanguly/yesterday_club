@@ -207,20 +207,10 @@ export default function Photobooks() {
     <div className="ad">
       <section className="lead">
         <div className="intro">
-          <div className="tag">
-            <Sun size={20} /> Yesterday Club Photobooks
-          </div>
           <h1>
-            For the
-            <br />
-            days worth
-            <br />
-            <em>keeping.</em>
+            Remember that trip you took <em>hundreds of photos</em> of?
           </h1>
-          <p>
-            Turn your trips, favourite photographs and everyday memories into
-            beautifully printed photobooks.
-          </p>
+          <p>Let’s give them somewhere better to live than your camera roll.</p>
           <div className="actions">
             <Make />
             <a href="#books" className="textlink">
@@ -276,7 +266,6 @@ export default function Photobooks() {
         </div>
       </section>
       <section id="books" className="pad">
-        <div className="tag">The collection / 01—03</div>
         <h2>
           Our books<span>.</span>
         </h2>
@@ -316,10 +305,12 @@ export default function Photobooks() {
         <Make />
       </section>
       <section id="how" className="pad">
-        <div className="tag">How it works / Studio preview</div>
         <h2>
           From camera roll to coffee table<span>.</span>
         </h2>
+        <p className="preview-note">
+          Studio preview · Projects stay in this browser.
+        </p>
         <div className="sequence">
           {steps.map(({ icon: Icon, name, copy }, i) => (
             <article key={name}>
@@ -363,12 +354,12 @@ export default function Photobooks() {
           alt="Illustrative Yesterday Passport volume one with Ladakh, Goa and Kyoto stickers on a travel map"
         />
         <div>
-          <div className="tag">Future club · Illustrative collection</div>
           <h2>
             Welcome to
             <br />
             the club.
           </h2>
+          <p className="preview-note">Club preview · Illustrative collection</p>
           <h3>My Bookshelf</h3>
           <p>
             Grow a digital shelf of your physical books. Save room for editions
@@ -391,7 +382,6 @@ export default function Photobooks() {
       </section>
       <section className="feature creative">
         <div>
-          <div className="tag">For photographers</div>
           <h2>
             Your work,
             <br />

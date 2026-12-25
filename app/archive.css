@@ -9,16 +9,29 @@
 }
 .mast nav button {
   font-weight: 650;
-  padding: 10px 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+}
+@media (min-width: 951px) and (max-width: 1130px) {
+  .mast nav {
+    gap: 12px;
+    font-size: 15px;
+  }
+}
+.mast nav button span {
+  font: 400 1.25em/1 var(--font-sans);
+}
+.club-select {
+  display: none;
 }
 .mast nav button:hover,
 .mast nav button[aria-expanded="true"] {
   color: #a63120;
 }
-.mast nav button[aria-expanded="true"] {
-  text-decoration: underline;
-  text-underline-offset: 7px;
-}
+
 main:has(.archive) {
   padding-top: 16px;
 }
@@ -188,26 +201,6 @@ main:has(.archive) {
     0 5px #ac9776,
     0 9px white,
     0 14px 16px #39291244;
-}
-.shop-art.stock-1 > div {
-  width: 50%;
-  aspect-ratio: 0.72;
-  transform: rotate(7deg);
-  background: #163e2b;
-  color: #f6ce61;
-  padding: 6% 4%;
-  border-left: 6px ridge #153827;
-}
-.shop-art.stock-1 .yc-photo {
-  display: none;
-}
-.shop-art.stock-1 strong {
-  font: italic 7cqw Georgia;
-  letter-spacing: -0.05em;
-}
-.shop-art.stock-1 small {
-  font-size: 2cqw;
-  letter-spacing: 0.04em;
 }
 .shop-art.stock-2 > div {
   background: ivory;

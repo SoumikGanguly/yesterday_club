@@ -1,5 +1,5 @@
 import { session, repo } from "./local";
-import type { Line } from "./world";
+import { goods, type Line } from "./world";
 import { openDB, type DBSchema } from "idb";
 import {
   book,
@@ -151,7 +151,9 @@ export const mock: Services = {
       return [
         ...(await list("cart")),
         ...(await (await db()).getAll("cart")).filter(
-          (v): v is Line => "work" in v,
+          (v): v is Line =>
+            "work" in v &&
+            (v.kind !== "shop" || goods.some((g) => g.id === v.work)),
         ),
       ];
     },

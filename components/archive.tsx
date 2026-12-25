@@ -86,7 +86,6 @@ function Zines({ c }: { c: Catalog }) {
     <>
       <div className="shop-cover zine-cover">
         <div>
-          <small>Self-publishing / Softcover</small>
           <h1>Make a zine.</h1>
           <p>
             A photo essay, a stack of drawings, a very small magazine. Print one
@@ -108,17 +107,14 @@ function Zines({ c }: { c: Catalog }) {
       </div>
       <div className="zine-facts">
         <div>
-          <small>01 / Format</small>
           <h3>Softcover</h3>Choose {zineFormats.map((f) => f.name).join(", ")}.
         </div>
         <div>
-          <small>02 / Pages</small>
           <h3>Room to grow</h3>Add {rules.Softcover.step} pages at a time for{" "}
           {money(rules.Softcover.extra * 100)}. Check paper and cover options
           before printing.
         </div>
         <div>
-          <small>03 / Ownership</small>
           <h3>Private by default</h3>Start without an account. Sign in at
           checkout. Publishing in Creator Studio is optional.
         </div>
@@ -180,7 +176,6 @@ function Shop({ tab, c }: { tab?: string; c: Catalog }) {
           {w ? (
             <div className="shop-cover">
               <div>
-                <small>Yesterday Club / {w.category}</small>
                 <h1>{w.title}</h1>
                 <p>{w.description}</p>
                 <strong>
@@ -198,12 +193,11 @@ function Shop({ tab, c }: { tab?: string; c: Catalog }) {
             <>
               <div className="archive-title">
                 <div>
-                  <small>Yesterday Club / Studio samples</small>
                   <h1>The general store.</h1>
                 </div>
                 <p>
                   Books to make, postcards to send and small things for the
-                  road.
+                  road. This shop is a local preview.
                 </p>
               </div>
               <div className="shop-pair">
@@ -350,9 +344,6 @@ export function Browse({ path, c }: { path: string[]; c: Catalog }) {
       {!search && <ArchiveNav shop={false} tab={tab} />}
       <div className="archive-title">
         <div>
-          <small>
-            Yesterday Club / {search ? "Search" : "Discover"} · Local preview
-          </small>
           <h1>
             {directory
               ? "Meet the artists."
@@ -368,7 +359,8 @@ export function Browse({ path, c }: { path: string[]; c: Catalog }) {
             ? "Photographers, illustrators and storytellers, each with a space of their own."
             : collections
               ? "Stay with a series. See how one photograph changes the next."
-              : "Books, zines and prints from independent studios."}
+              : "Books, zines and prints from independent studios."}{" "}
+          Local preview.
         </p>
       </div>
       <div className="directory-tools">

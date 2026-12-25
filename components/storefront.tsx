@@ -129,14 +129,7 @@ export function Product({ w, c }: { w: Work; c: Catalog }) {
           )}
         </div>
         <div className="product-info">
-          <small>
-            {a ? (
-              <Link href={"/" + a.username}>{a.name}</Link>
-            ) : (
-              "Yesterday Club"
-            )}{" "}
-            / {type}
-          </small>
+          {a && <Link href={"/" + a.username}>{a.name}</Link>}
           <h2>
             {w.title}
             <span>.</span>

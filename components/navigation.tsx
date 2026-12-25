@@ -6,17 +6,7 @@ import { Menu, X, Search, ShoppingBag } from "lucide-react";
 import { categories, slug, discoverLinks } from "@/lib/world";
 import { services } from "@/lib/services";
 import { session } from "@/lib/local";
-export const sections = [
-  "Bookshelf",
-  "Passport",
-  "Projects",
-  "Travels",
-  "Stories",
-  "Saved",
-  "Orders",
-  "Studio",
-  "Settings",
-];
+import { sections } from "@/lib/club-sections";
 export function Navigation({ mark }: { mark: React.ReactNode }) {
   const [open, set] = useState(""),
     [mobile, toggle] = useState(false),
@@ -42,7 +32,12 @@ export function Navigation({ mark }: { mark: React.ReactNode }) {
     };
   }, []);
   const current = usePathname(),
-    bar = useRef<HTMLElement>(null);
+    bar = useRef<HTMLElement>(null),
+    trigger = useRef<HTMLButtonElement>(null),
+    menu = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (mobile) menu.current?.querySelector("a")?.focus();
+  }, [mobile]);
   useEffect(() => {
     const close = (event: Event) => {
       if (
@@ -83,14 +78,34 @@ export function Navigation({ mark }: { mark: React.ReactNode }) {
       ref={bar}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
+          if (mobile) trigger.current?.focus();
+          else
+            bar.current
+              ?.querySelector<HTMLButtonElement>(
+                'nav button[aria-expanded="true"]',
+              )
+              ?.focus();
           set("");
           toggle(false);
         }
       }}
     >
-      <div className="wrap flex justify-between items-center">
+      <div
+        className="wrap flex justify-between items-center"
+        onClick={(event) => {
+          if ((event.target as Element).closest("a")) {
+            toggle(false);
+            set("");
+          }
+        }}
+      >
         {mark}
-        <nav className={mobile ? "shown" : ""}>
+        <nav
+          id="main-menu"
+          ref={menu}
+          aria-label="Main"
+          className={mobile ? "shown" : ""}
+        >
           {Object.entries({
             "Make a book": "/photobooks",
             Shop: "/shop",
@@ -101,7 +116,6 @@ export function Navigation({ mark }: { mark: React.ReactNode }) {
             <div key={label}>
               {!tabs[label]?.length ? (
                 <Link
-                  onClick={() => toggle(false)}
                   href={
                     url === "/photobooks" && current === url
                       ? "/photobooks#create"
@@ -117,19 +131,13 @@ export function Navigation({ mark }: { mark: React.ReactNode }) {
                   onClick={() => set(open === label ? "" : label)}
                 >
                   {label}
+                  <span aria-hidden>{open === label ? "−" : "+"}</span>
                 </button>
               )}
               {open === label && (
                 <div className="yc-menu">
                   {tabs[label].map(([l, u]) => (
-                    <Link
-                      onClick={() => {
-                        toggle(false);
-                        set("");
-                      }}
-                      href={u}
-                      key={u}
-                    >
+                    <Link href={u} key={u}>
                       {l}
                     </Link>
                   ))}
@@ -153,6 +161,8 @@ export function Navigation({ mark }: { mark: React.ReactNode }) {
           </Link>
           <button
             className="drawer"
+            ref={trigger}
+            aria-controls="main-menu"
             aria-label="Navigation"
             aria-expanded={mobile}
             onClick={() => {

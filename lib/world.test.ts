@@ -125,10 +125,5 @@ test("zines follow catalogue constraints and retain the publication type", async
   await services.projects.save(z);
   expect((await services.projects.get(z.id))?.publicationType).toBe("zine");
   expect(book.parse(await services.approve(z)).publicationType).toBe("zine");
-  expect(goods.map((x) => x.id)).toEqual([
-    "stock-0",
-    "stock-1",
-    "stock-2",
-    "stock-3",
-  ]);
+  expect(goods.map((x) => x.id)).toEqual(["stock-0", "stock-2", "stock-3"]);
 });

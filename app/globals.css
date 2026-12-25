@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @theme {
   --color-pine: #103e2b;
+  --color-ink: #27231f;
   --color-paper: #f7efdf;
   --color-redink: #c94329;
   --color-gold: #e9b83d;
@@ -11,7 +12,7 @@
 }
 body {
   background: var(--color-paper);
-  color: var(--color-pine);
+  color: var(--color-ink);
   min-height: 100vh;
 }
 body:after,
@@ -37,6 +38,7 @@ header .wrap {
   height: 94px;
 }
 .brand {
+  color: var(--color-pine);
   display: flex;
   align-items: center;
   font: 24px/0.85 var(--font-display);

@@ -10,8 +10,8 @@ import { Product, Storefront } from "./storefront";
 import Link from "./journey-link";
 const copy: Record<string, string[]> = {
   publish: [
-    "Your photographs deserve more than a feed.",
-    "A shelf for your books. A wall for your prints. Start with your existing Club account. Choose a name, arrange a storefront, then review a proof or a print format. No follower threshold. You need rights to publish your work. Prices cover production, packing and provisional platform and payment fees. Local previews and simulated earnings only.",
+    "See how far your photographs can travel.",
+    "Publish your photo essays, sell your prints and discover where your work finds a home.\n\nLocal preview · Sales and earnings are simulated. Only publish work you have permission to share.",
   ],
   about: [
     "Yesterday was a good day.",
@@ -44,6 +44,7 @@ const copy: Record<string, string[]> = {
 };
 export default function Public({ path }: { path: string[] }) {
   const [root, tab, id] = path;
+  const suffix = path.slice(1).map(encodeURIComponent).join("/");
   const c = useData(
     useCallback(async () => {
       const c = await catalog(),
@@ -53,10 +54,14 @@ export default function Public({ path }: { path: string[] }) {
         );
       if (p && root !== p.username)
         location.replace(
-          "/" + [p.username, ...path.slice(1)].join("/") + location.search,
+          "/" +
+            p.username +
+            (suffix ? "/" + suffix : "") +
+            location.search +
+            location.hash,
         );
       return { ...c, p };
-    }, [root, path]),
+    }, [root, suffix]),
   );
   if (!c) return <p>Opening the collection…</p>;
   const info = Object.hasOwn(copy, root) ? copy[root] : undefined,

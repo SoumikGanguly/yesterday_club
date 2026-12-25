@@ -2,12 +2,14 @@
 import { Sticker } from "./sticker";
 import { useState } from "react";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
+import { campaignPath } from "@/lib/campaign";
 import { services as s } from "@/lib/services";
 import { archive, save, capture, catalog } from "@/lib/club";
 import { type Archive, slug } from "@/lib/world";
 import { session, repo, type Volume } from "@/lib/local";
 import { money } from "@/lib/catalogue";
-import { sections } from "./navigation";
+import { sections } from "@/lib/club-sections";
 import Link from "./journey-link";
 import { Access } from "./access";
 import { Library } from "./library";
@@ -32,6 +34,9 @@ async function load() {
     (b) => b.scope === "personal",
   );
   return {
+    projects: (await s.projects.list()).filter(
+      (b) => b.scope === "personal" && !b.revision,
+    ),
     shared: await asyncShelf(),
     m,
     purchases,
@@ -51,23 +56,36 @@ export type MemberProps = {
   path: string[];
 };
 export default function Club({ path }: { path: string[] }) {
-  const original = useData(load),
+  const router = useRouter(),
+    original = useData(load),
     [state, set] = useState<Archive>(),
     area = path[1];
   if (original === undefined) return <p>Opening the Club…</p>;
   if (!original)
     return (
       <>
-        <div className="press duet">
-          <div>
-            <small>THE CLUB / LOCAL PREVIEW</small>
-            <h1>A home for all your yesterdays.</h1>
-            <p>
-              Join to keep your books, map travels, write private stories and
-              open a storefront. Use fictional details in this browser.
-            </p>
+        <div className="press club-guest">
+          {!area && <ClubTour />}
+          <div id="club-access" className="club-access">
+            <div>
+              {area ? (
+                <h1>
+                  Open your {area === "studio" ? "creator studio" : area}.
+                </h1>
+              ) : (
+                <h2>Join the Club.</h2>
+              )}
+              <p>
+                Save your projects, keep a private travel journal and collect
+                books by other photographers.
+              </p>
+              <p className="preview-note">
+                Local preview · Use fictional details. Your account stays in
+                this browser.
+              </p>
+            </div>
+            <Access onDone={() => location.reload()} />
           </div>
-          <Access onDone={() => location.reload()} />
         </div>
         {area === "bookshelf" && <Library />}
         {area === "projects" && <Library projects />}
@@ -86,10 +104,27 @@ export default function Club({ path }: { path: string[] }) {
   return (
     <>
       <div className="press">
-        <Link href="/club">
-          <small>MY CLUB / {data.m.name}</small>
-        </Link>
-        <div className="links">
+        <div className="club-tabs">
+          <Link href="/club" aria-current={!area ? "page" : undefined}>
+            My Club
+          </Link>
+          <select
+            className="club-select"
+            aria-label="Club section"
+            value={area ?? ""}
+            onChange={(e) =>
+              router.push(campaignPath("/club/" + e.target.value))
+            }
+          >
+            <option disabled value="">
+              All sections
+            </option>
+            {sections.map((x) => (
+              <option key={x} value={slug(x)}>
+                {x}
+              </option>
+            ))}
+          </select>
           {sections.map((x) => (
             <Link
               aria-current={area === slug(x) ? "page" : undefined}
@@ -102,19 +137,56 @@ export default function Club({ path }: { path: string[] }) {
         </div>
         {!area && (
           <>
-            <h1>Hello, {data.m.name.split(" ")[0]}.</h1>
-            <p>
-              {data.books.length + data.collected.length} books ·{" "}
-              {a.entries.filter((x) => x.kind === "travels").length} trips ·{" "}
-              {a.entries.filter((x) => x.kind === "stories").length} stories
-            </p>
-            <div className="links">
-              <Link className="btn" href="/photobooks">
-                Make a book
-              </Link>
-              <Link href="/club/travels">Log a trip</Link>
-              <Link href="/club/stories">Write a story</Link>
+            <div className="member-intro">
+              <div>
+                <h1>Hello, {data.m.name.split(" ")[0]}.</h1>
+                <p>
+                  {data.books.length + data.collected.length} books ·{" "}
+                  {a.entries.filter((x) => x.kind === "travels").length} trips ·{" "}
+                  {a.entries.filter((x) => x.kind === "stories").length} stories
+                </p>
+                <div className="links">
+                  <Link className="btn" href="/photobooks">
+                    Make a book
+                  </Link>
+                  <Link href="/club/travels">Log a trip</Link>
+                  <Link href="/club/stories">Write a story</Link>
+                </div>
+                <p className="preview-note">Private · Local preview</p>
+              </div>
+              <Pic
+                src="/club.webp"
+                alt="Illustration of the Yesterday Passport and travel stickers"
+              />
             </div>
+            <div className="club-shortcuts">
+              <Link href="/club/projects">
+                <h3>Projects</h3>
+                {data.projects.length
+                  ? data.projects.length + " in progress"
+                  : "Start your first book"}
+              </Link>
+              <Link href="/club/bookshelf">
+                <h3>Bookshelf</h3>
+                {data.books.length + data.collected.length} books
+              </Link>
+              <Link href="/club/passport">
+                <h3>Passport</h3>
+                {data.passport.reduce((n, v) => n + v.stickers.length, 0)}{" "}
+                destination stickers
+              </Link>
+            </div>
+            {data.projects.length > 0 && (
+              <div className="resume-books">
+                <h2>Pick up where you left off.</h2>
+                {data.projects.slice(0, 3).map((b) => (
+                  <Link key={b.id} href={"/studio/" + b.id}>
+                    <Cover b={b} />
+                    <strong>{b.title}</strong>Continue editing
+                  </Link>
+                ))}
+              </div>
+            )}
           </>
         )}
         {(!area || area === "bookshelf") && <Collection {...props} />}
@@ -211,7 +283,10 @@ function Collection({ data, update }: MemberProps) {
       <h2>My Bookshelf</h2>
       {!list.length ? (
         <>
-          <p>Every collection begins with a yesterday.</p>
+          <p>
+            Your books will appear here after checkout, alongside editions you
+            collect from other artists.
+          </p>
           <Link href="/discover/books" className="secondary">
             Discover independent books
           </Link>
@@ -514,5 +589,78 @@ function Passport({ data, update }: MemberProps) {
         </div>
       </div>
     </>
+  );
+}
+
+const tour = [
+  [
+    "The Club",
+    "A home for all your yesterdays.",
+    "Keep the books you make, the places you visit and the stories in between together.",
+    "club.webp",
+    "An illustrated passport and travel stickers on a map",
+  ],
+  [
+    "Bookshelf",
+    "A little more of you, with every book.",
+    "The books you make, the ones you collect, and all the places you’ve been. Watch your shelf grow, one story at a time.",
+    "journey.webp",
+    "Goa and Ladakh travel books",
+  ],
+  [
+    "Passport",
+    "Some souvenirs don’t come from souvenir shops.",
+    "Collect artist-designed destination stickers with your travel books and fill a passport of your own.",
+    "club.webp",
+    "A sample passport with illustrated destination stickers",
+  ],
+  [
+    "Stories",
+    "Start with a photograph.",
+    "Write about a place, a person or an ordinary afternoon. Stories stay private until you publish them.",
+    "us.jpg",
+    "A photograph from the Us Book",
+  ],
+];
+function ClubTour() {
+  const [selected, show] = useState(0);
+  const [, title, copy, image, alt] = tour[selected];
+  return (
+    <div className="club-tour">
+      <div className="tour-links" role="group" aria-label="Explore the Club">
+        {tour.map(([name], index) => (
+          <button
+            key={name}
+            aria-pressed={selected === index}
+            onClick={() => show(index)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <div className="member-intro">
+        <div>
+          <div aria-live="polite">
+            <h1>{title}</h1>
+            <p>{copy}</p>
+          </div>
+          <div className="links">
+            <a href="#club-access" className="btn">
+              Sign in or join
+            </a>
+            <Link href="/photobooks">Make a book</Link>
+          </div>
+          <p className="preview-note">Club preview · Sample artwork</p>
+        </div>
+        {selected === 2 ? (
+          <div className="tour-passport">
+            <Sticker place="Goa" />
+            <strong>Goa · Sample sticker</strong>
+          </div>
+        ) : (
+          <Pic src={"/" + image} alt={alt} hero />
+        )}
+      </div>
+    </div>
   );
 }

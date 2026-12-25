@@ -97,6 +97,18 @@ Product pages show a gallery, specifications, quantity, optional additions and a
 
 The homepage uses the supplied screenshot marked architecturaldigest.in, framed with CSS to show the photograph. Its photo area is about 768 × 432 pixels. Obtain the licensed original and verify photographer credit before public release.
 
-See the [desktop product](docs/phase2/journal1360.png), [mobile product](docs/phase2/journal390.png), [desktop bag](docs/phase2/bag1360.png) and [mobile bag](docs/phase2/bag390.png).
+See the [desktop product](docs/phase2/postcards1360.png), [mobile product](docs/phase2/postcards390.png), [desktop bag](docs/phase2/bag1360.png) and [mobile bag](docs/phase2/bag390.png).
 
 Latest local verification passed lint, TypeScript, the production build, 28 Vitest cases and 28 Playwright cases. The bag tests at 390 and 1360 pixels cover quantity changes, recommendations, crossing the shipping threshold in both directions, reopening, keyboard dismissal, direct visits and the empty state.
+
+## Navigation, occasions and the Club
+
+Shop, Discover and the signed-in Club label open submenus. Choose All things or My Club inside the submenu for the respective landing pages. Visitors can open the Club tour directly. Escape closes the menu and returns focus to the trigger. The [phone menu](docs/phase2/menu390.png) uses the same destinations as desktop.
+
+The homepage links four occasions to Traveller, Yearbook, Us and Photographer. “Absolutely nothing special” opens the full set of creation options. Photography from the Assam manufacturing process is still pending physical samples. The preview uses product illustrations. Stored campaign overrides still take precedence over the default homepage text.
+
+At /club visitors can switch between a [Club introduction](docs/phase2/club1360.png), Bookshelf, Passport and Stories before signing in. The [member view](docs/phase2/dashboard390.png) shows local project, book and sticker counts. The phone section picker provides direct access to all member pages. Preview accounts and data stay in the current browser.
+
+Journals and notebooks have been retired from the shop. Existing orders retain their original line items. The active catalogue uses stable SKU numbers, and the bag ignores retired shop products.
+
+Verification after the navigation and catalogue changes passed lint, type checking, the production build, 28 Vitest cases and 32 Playwright cases. Menu tests check for unexpected full document requests and replacement of mounted headings.

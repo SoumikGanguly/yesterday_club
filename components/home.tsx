@@ -34,7 +34,28 @@ export function Home() {
   const parts: Record<string, React.ReactNode> = {
     Things: (
       <>
-        <small>01 / THE GENERAL STORE</small>
+        <h2>What are we printing today?</h2>
+        <div className="occasions">
+          {[
+            ["That road trip", "road", "templates/traveller"],
+            ["Another year around the sun", "year", "templates/yearbook"],
+            ["The people you love", "us", "templates/us"],
+            ["Your first photo essay", "city", "templates/photographer"],
+            ["Absolutely nothing special", "sea", "#create"],
+          ].map(([title, photo, route]) => (
+            <Link
+              key={title}
+              href={
+                route === "#create"
+                  ? "/photobooks#create"
+                  : "/photobooks/" + route
+              }
+            >
+              <Pic src={"/" + photo + ".jpg"} />
+              <span>{title}</span>
+            </Link>
+          ))}
+        </div>
         <h2>Things worth keeping.</h2>
         <div className="tiles">
           {[
@@ -74,7 +95,6 @@ export function Home() {
           alt="Softcover, hardcover and layflat binding samples"
         />
         <div>
-          <small>02 / THE BOOKBINDERY</small>
           <h2>
             Off your phone.
             <br />
@@ -104,8 +124,8 @@ export function Home() {
     ),
     Discover: (
       <>
-        <small>03 / {c.collection} · Sample editions</small>
         <h2>Independent editions.</h2>
+        <p className="preview-note">{c.collection} · Sample editions</p>
         <Cards
           list={live
             .toSorted(
@@ -125,8 +145,8 @@ export function Home() {
     ),
     Artists: (
       <>
-        <small>04 / IN GOOD COMPANY · LOCAL PREVIEW</small>
         <h2>Meet the artists.</h2>
+        <p className="preview-note">Local preview · Sample artist profiles</p>
         <Faces
           people={people
             .filter((p) => p.creator)
@@ -142,11 +162,10 @@ export function Home() {
     Club: (
       <div className="duet">
         <div>
-          <small>05 / YOUR PERSONAL ARCHIVE</small>
-          <h2>Life looks good on a bookshelf.</h2>
+          <h2>A little more of you, with every book.</h2>
           <p>
-            Keep the books you make alongside the ones you collect. Your
-            stories, travels, drafts and passport belong here too.
+            The books you make, the ones you collect, and all the places you’ve
+            been. Watch your shelf grow, one story at a time.
           </p>
           <Link href="/club" className="btn">
             {data?.member ? "Open my Club" : "Join the Club"}
@@ -206,11 +225,13 @@ export function Home() {
           </div>
         </article>
         <div>
-          <h2>Go somewhere. Keep something.</h2>
+          <h2>Some souvenirs don’t come from souvenir shops.</h2>
           <p>
-            Collect an illustrated sticker when a book about your trip is marked
-            dispatched. Fill a 36-page digital volume, one journey at a time.
-            Physical passports are planned.
+            Collect artist-designed destination stickers with your travel books
+            and fill a passport of your own.
+          </p>
+          <p className="preview-note">
+            Digital preview · Physical passports are planned.
           </p>
           <Link href="/club/passport" className="secondary">
             Open passport
@@ -221,15 +242,17 @@ export function Home() {
     Publish: (
       <div className="duet">
         <div>
-          <h2>Your photographs deserve more than a feed.</h2>
+          <h2>See how far your photographs can travel.</h2>
           <p>
-            Give your portfolio a home. Publish books, offer prints, choose
-            prices and see where orders travel. No follower minimum. Rights and
-            print checks apply.
+            Publish your photo essays, sell your prints and discover where your
+            work finds a home.
+          </p>
+          <p className="preview-note">
+            Local preview · Sales and payouts are simulated.
           </p>
           <div className="links">
             <Link className="btn" href="/publish">
-              Start publishing
+              Explore publishing
             </Link>
             <Link href="/discover/artists">Explore artists</Link>
           </div>
@@ -247,10 +270,11 @@ export function Home() {
       <div className="duet">
         <Pic src="/journey.webp" alt="Printed travel spreads and book covers" />
         <div>
-          <h2>From our hands to your bookshelf.</h2>
-          <p>
-            A soft cover for a weekend away. A flat spread for the horizon. See
-            how paper, trim and binding shape the way a photograph reads.
+          <h2>Made slowly. Kept for years.</h2>
+          <p>Compare paper finishes, bindings and page sizes.</p>
+          <p className="preview-note">
+            Product preview · We’ll share photographs from Assam when the first
+            samples are ready.
           </p>
           <Link href="/photobooks" className="secondary">
             Explore our books
@@ -263,8 +287,7 @@ export function Home() {
         <div>
           <h2>{c.newsletter}</h2>
           <p>
-            Good photographs, little stories, new books and things worth
-            remembering. Occasionally, in your inbox.
+            Occasional photo essays, new editions and things worth printing.
           </p>
         </div>
         <Letter news />
@@ -308,7 +331,6 @@ export function Home() {
           </picture>
         )}
         <div>
-          <small>A club for the nostalgic.</small>
           <h1>{c.title}</h1>
           <p>{c.copy}</p>
           <div className="links">

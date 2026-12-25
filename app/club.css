@@ -7,12 +7,15 @@
   height: 80px;
 }
 .mast nav > div {
+  display: flex;
+  align-items: center;
   position: relative;
 }
 .mast nav button {
   padding: 10px;
 }
 .yc-menu {
+  top: 100%;
   position: absolute;
   right: 0;
   min-width: 230px;
@@ -87,7 +90,7 @@ main:has(.home) {
   justify-items: end;
 }
 .campaign.dark {
-  color: #103e2b;
+  color: var(--color-ink);
   background: #fff1d6;
 }
 .campaign .yc-photo,
@@ -452,5 +455,271 @@ main:has(.home) {
   }
   .press .campaign .links {
     gap: 7px;
+  }
+}
+
+.press .preview-note,
+.ad .preview-note {
+  font: 500 15px/1.5 var(--font-sans);
+  margin: 12px 0 20px;
+}
+.occasions {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1.4vw;
+  margin-bottom: clamp(44px, 6vw, 95px);
+}
+.occasions a {
+  font: clamp(18px, 1.6vw, 28px)/1.06 var(--font-display);
+  letter-spacing: -0.045em;
+}
+.occasions a:hover {
+  color: var(--accent);
+}
+.press .occasions img.yc-photo {
+  aspect-ratio: 4/5;
+  margin-bottom: 15px;
+  transition: transform 0.2s;
+}
+.occasions a:hover img {
+  transform: rotate(-2deg);
+}
+.club-tabs,
+.tour-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 clamp(15px, 2vw, 32px);
+  border-bottom: 1px solid #103e2b55;
+  margin-bottom: 24px;
+}
+.club-tabs a,
+.tour-links button {
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  border-bottom: 3px solid transparent;
+}
+.club-tabs a:is(:hover, [aria-current]),
+.tour-links button:is(:hover, [aria-pressed="true"]) {
+  color: #ad3826;
+  border-color: currentColor;
+}
+.member-intro,
+.club-access {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 5vw;
+}
+.member-intro {
+  background: #103e2b;
+  color: #fff6e5;
+  gap: 0;
+  grid-template-columns: 1.25fr 1fr;
+}
+.member-intro > div:first-child {
+  padding: clamp(25px, 4vw, 72px);
+}
+.member-intro h1,
+.club-access h1 {
+  font: clamp(38px, 4.65vw, 75px)/1 var(--font-display);
+  letter-spacing: -0.065em;
+  text-wrap: balance;
+}
+.press .member-intro > .yc-photo,
+.tour-passport {
+  height: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.member-intro .links .btn {
+  background: #f2bb46;
+  color: #103e2b;
+}
+.member-intro .links .btn:hover {
+  background: #fff6e5;
+}
+.member-intro .preview-note {
+  margin-bottom: 0;
+}
+.tour-passport {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  color: #103e2b;
+  background: #ecd8ad url(/paper.svg);
+  background-blend-mode: soft-light;
+}
+.tour-passport svg {
+  width: min(65%, 300px);
+  margin-bottom: 18px;
+}
+.club-access {
+  padding: 5vw 0;
+}
+.club-access .access {
+  width: 100%;
+  padding: clamp(16px, 3vw, 44px);
+  border: 1px solid #103e2b55;
+  background: #fffaed;
+}
+.club-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid;
+  margin-bottom: 50px;
+}
+.club-shortcuts a {
+  padding: 22px 0 32px;
+}
+.club-shortcuts a:hover,
+.resume-books a:hover {
+  color: var(--accent);
+}
+.resume-books a {
+  display: grid;
+  grid-template-columns: 72px 1fr auto;
+  gap: 16px;
+  align-items: center;
+  border-bottom: 1px solid #103e2b55;
+  padding: 15px 0;
+}
+@media (max-width: 950px) {
+  .mast .drawer {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    margin-right: -10px;
+  }
+  .mast nav.shown {
+    display: block;
+    gap: 0;
+    padding: 4px 6% 24px;
+    max-height: calc(100dvh - 70px);
+    overscroll-behavior: contain;
+    box-shadow:
+      0 22px 24px #0b24182e,
+      0 100vh 0 100vh #0b241870;
+    clip-path: inset(0 0 -100vh 0);
+  }
+  .mast nav.shown > div {
+    border-bottom: 1px solid #103e2b44;
+  }
+  .mast nav.shown > div > :is(button, a) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    font: clamp(23px, 5.9vw, 33px)/1.1 var(--font-display);
+    letter-spacing: -0.055em;
+    text-decoration: none;
+    min-height: 64px;
+    padding: 12px 0;
+    border: 0;
+  }
+  .mast nav.shown > div:first-child a {
+    color: #ac3822;
+  }
+  .mast nav.shown > div {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .mast nav.shown button[aria-expanded] {
+    grid-column: 1/-1;
+  }
+  .mast nav.shown .yc-menu {
+    grid-column: 1/-1;
+  }
+  .mast nav.shown {
+    margin-top: 0;
+  }
+  .mast .wrap {
+    padding: 0;
+  }
+  .mast nav.shown .yc-menu {
+    background: transparent;
+    padding: 0 0 14px;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 14px;
+  }
+  .mast nav.shown .yc-menu a {
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+    font-size: 16px;
+    line-height: 1.2;
+  }
+}
+@media (max-width: 760px) {
+  .occasions {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .occasions a {
+    display: flex;
+    align-items: center;
+    gap: 19px;
+    padding: 12px 0;
+    border-top: 1px solid #103e2b44;
+    font-size: 22px;
+  }
+  .press .occasions img.yc-photo {
+    aspect-ratio: 1.2;
+    width: 25%;
+    margin: 0;
+  }
+  .member-intro,
+  .club-access,
+  .club-shortcuts {
+    grid-template-columns: 1fr;
+  }
+  .press .member-intro > .yc-photo,
+  .tour-passport {
+    aspect-ratio: 1.5;
+    grid-row: 1;
+  }
+  .tour-passport svg {
+    max-height: 38vw;
+  }
+  .club-shortcuts a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid #103e2b33;
+    font-size: 14px;
+  }
+  .club-tabs {
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .club-tabs a:not(:first-child) {
+    display: none;
+  }
+  .club-tabs .club-select {
+    display: block;
+    width: auto;
+    max-width: 65%;
+    min-height: 44px;
+    border: none;
+    font-weight: 650;
+  }
+  main:has(.club-tabs, .club-guest) {
+    padding-top: 12px;
+  }
+  .member-intro:not(.club-tour .member-intro) > .yc-photo {
+    display: none;
+  }
+  .tour-links {
+    justify-content: space-between;
+    gap: 4px;
+    font-size: clamp(12px, 3.5vw, 16px);
+  }
+  .resume-books a {
+    grid-template-columns: 46px 1fr auto;
+    font-size: 14px;
   }
 }

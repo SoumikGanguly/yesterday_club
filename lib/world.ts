@@ -172,7 +172,7 @@ export type Ticket = {
 };
 export const campaign = {
   title: "Yesterday was a good day.",
-  copy: "For the places we’ve been, the people we’ve met and the little things we never want to forget.",
+  copy: "Make photobooks from the trips, the people and the perfectly ordinary days you want to remember.",
   desktop: "/family-drive.png",
   mobile: "/family-drive.png",
   video: "",
@@ -186,7 +186,7 @@ export const campaign = {
   featured: "",
   artists: "",
   collection: "Field notes",
-  newsletter: "You’ve got mail from yesterday.",
+  newsletter: "Good things take time. So do our emails.",
   announcement: "",
   footer: "Trade partnerships|/trade",
   commission: 12,
@@ -237,13 +237,42 @@ export function earnings(price: number, cost: number, rate: number) {
     net: price - fees - commission - production,
   };
 }
+const stock = [
+  {
+    sku: 0,
+    category: "Prints and postcards",
+    title: "Coast postcard set",
+    image: "/sea.jpg",
+    name: "Four cards",
+    price: 299,
+    description:
+      "Four small departures for the postbox. Send a little of the coast to a friend, or keep the set together on a wall.",
+  },
+  {
+    sku: 2,
+    category: "Travel accessories",
+    title: "Route card",
+    image: "/route.svg",
+    name: "Fold-out",
+    price: 199,
+    description:
+      "A folding illustrated route to tuck between the pages of a travel journal.",
+  },
+  {
+    sku: 3,
+    category: "Collectibles",
+    title: "Sunrise sticker",
+    image: "/icon.svg",
+    name: "One sticker",
+    price: 99,
+    description:
+      "The Yesterday Club sunrise for a camera case, suitcase or letter.",
+  },
+];
 export const categories = [
   "Photobooks",
   "Zines",
-  "Prints and postcards",
-  "Journals and notebooks",
-  "Travel accessories",
-  "Collectibles",
+  ...stock.map((item) => item.category),
 ];
 export const discoverLinks = [
   ["By artists", "/discover/artists"],
@@ -427,41 +456,24 @@ export const works: Work[] = artists.slice(1).flatMap((a, i) =>
     };
   }),
 );
-export const goods: Work[] = categories.slice(2).map((category, i) => {
-  const title = [
-    "Coast postcard set",
-    "Field notebook",
-    "Route card",
-    "Sunrise sticker",
-  ][i];
-  return {
-    id: "stock-" + i,
+export const goods: Work[] = stock.map(
+  ({ sku, category, title, image, description, name, price }) => ({
+    id: "stock-" + sku,
     owner: "",
     kind: "shop",
     title,
     slug: slug(title),
     category,
-    image: ["/sea.jpg", "/journey.webp", "/route.svg", "/icon.svg"][i],
-    description: [
-      "Four small departures for the postbox. Send a little of the coast to a friend, or keep the set together on a wall.",
-      "A ruled A5 companion for train times, overheard conversations and notes from the road.",
-      "A folding illustrated route to tuck between the pages of a travel journal.",
-      "The Yesterday Club sunrise for a notebook, camera case or letter.",
-    ][i],
-    variants: [
-      {
-        name: ["Four cards", "A5 · ruled", "Fold-out", "One sticker"][i],
-        price: [299, 449, 199, 99][i] * 100,
-        cost: 0,
-      },
-    ],
+    image,
+    description,
+    variants: [{ name, price: price * 100, cost: 0 }],
     previews: [],
-    revision: "sku-" + i,
+    revision: "sku-" + sku,
     date: "",
     limit: 0,
     proof: "Published",
-  };
-});
+  }),
+);
 export function url(w: Work, profiles: Profile[]) {
   return (
     "/" +

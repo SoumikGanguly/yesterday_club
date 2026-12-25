@@ -14,7 +14,7 @@ async function join(p: Page, path = "/club") {
   await f.getByLabel("Password", { exact: true }).fill("sample-password");
   await f.getByRole("checkbox").check();
   await f.locator(".btn").click();
-  await expect(p.getByText(/MY CLUB \//)).toBeVisible();
+  await expect(p.locator(".club-tabs").getByText("My Club")).toBeVisible();
 }
 async function creator(p: Page) {
   await join(p, "/club/studio");
@@ -113,7 +113,7 @@ test("F · print published, purchased and credited", async ({ page: p }) => {
   await p.getByLabel("Artwork", { exact: true }).setInputFiles("public/us.jpg");
   await p.getByLabel("Title", { exact: true }).fill("Fictional Peaks");
   await p
-    .getByRole("combobox",{name:"Gallery",exact:true})
+    .getByRole("combobox", { name: "Gallery", exact: true })
     .selectOption({ label: "After rain" });
   await p.getByLabel(/I have rights/).check();
   await button(p, "Publish print");
@@ -140,7 +140,9 @@ test("G H · collector, shop and print checkout", async ({ page: p }) => {
   await expect(p.locator(".basket article")).toHaveCount(3);
   await buy(p);
   await p.goto("/club/bookshelf");
-  await expect(p.getByRole("heading",{name:"Passes",exact:true})).toBeVisible();
+  await expect(
+    p.getByRole("heading", { name: "Passes", exact: true }),
+  ).toBeVisible();
   await p.getByText("Artist & edition").click();
   await expect(p).toHaveURL(/passes/);
 });
@@ -204,4 +206,76 @@ test("E I L · approved publication, mixed bag, production and settlement", asyn
   await p.screenshot({ path: "test-results/member.png" });
   await p.goto("/test-artist/bookshelf");
   await expect(p.getByText("Places in May")).toBeVisible();
+});
+
+test("Mobile menu, everyday books and Club tour", async ({ page: p }) => {
+  await p.setViewportSize({ width: 390, height: 840 });
+  await p.goto("/");
+  const menu = p.getByRole("button", { name: "Navigation" });
+  await menu.click();
+  await button(p, "Discover menu");
+  await expect(
+    p.getByRole("navigation").getByText(/By collections/i),
+  ).toBeVisible();
+  await p.screenshot({ path: "test-results/menu390.png" });
+  await p.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+  await p.getByText("Absolutely nothing special").click();
+  await expect(p.locator("#create")).toBeInViewport();
+  for (const width of [1360, 390]) {
+    await p.setViewportSize({ width, height: 840 });
+    await p.goto("/club");
+    await expect(p.getByText("Sign in or join")).toBeVisible();
+    await p
+      .locator(".member-intro img")
+      .evaluate((e: HTMLImageElement) => e.decode());
+    await p.screenshot({ path: "test-results/club" + width + ".png" });
+    await button(p, "Passport");
+    await expect(p.getByText("Goa · Sample sticker")).toBeVisible();
+    await p.getByText("Sign in or join").click();
+    await expect(p.locator("form.access")).toBeInViewport();
+  }
+  await join(p);
+  await expect(p.locator(".club-shortcuts")).toContainText(
+    "0 destination stickers",
+  );
+  await p.screenshot({ path: "test-results/dashboard390.png" });
+  await p.locator(".club-shortcuts").getByText("Passport").click();
+  await expect(p).toHaveURL(/club\/passport/);
+  expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+});
+
+test("Members can open every Club menu destination", async ({ page: p }) => {
+  await join(p);
+  for (const width of [390, 1280]) {
+    await p.setViewportSize({ width, height: 840 });
+    for (const path of [
+      "bookshelf",
+      "projects",
+      "travels",
+      "stories",
+      "saved",
+      "orders",
+      "studio",
+      "settings",
+      "passport",
+      "",
+    ]) {
+      if (width === 390) await button(p, "Navigation");
+      await button(p, "The Club menu");
+      const target = path ? "/club/" + path : "/club";
+      await p
+        .locator('.mast .yc-menu a[href="' + target + '"]')
+        .click({ timeout: 5000 });
+      await expect(p).toHaveURL(target);
+      await expect(p.locator(".club-tabs")).toBeVisible();
+      await expect(p.locator("main h1,main h2").first()).toBeVisible();
+    }
+    if (width === 390) {
+      await p.getByLabel("Club section").selectOption("passport");
+      await expect(p).toHaveURL("/club/passport");
+    }
+  }
 });
